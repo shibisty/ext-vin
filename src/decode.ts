@@ -1,4 +1,4 @@
-// Локальный декодер VIN (ISO 3779): без сети, только по символам.
+// Local VIN decoder (ISO 3779): no network, characters only.
 import { COUNTRY_SPANS, WMI_DB, DETAILS } from './data/vindata';
 import { WMI_WIKI } from './data/wmi-wiki';
 import { WMI_WB } from './data/wmi-wb';
@@ -19,19 +19,19 @@ import type { Dict, BrandSpec, FieldSpec, YearSpanEntry } from './data/types';
 import type { ErrorDecode, IsoDecode, JdmDecode, LegacyDecode, LocalDecode, MitchellPack, PartialDecode, PlantInfo, PlantWb, Row, Segment, YearInfo } from './types';
 import { decodeJdmCert } from './jdm-cert';
 
-// ---- Справочник Mitchell 1 — отдельный подключаемый пакет (src/mitchell.ts) ----
-// Без пакета декодер работает только на открытых источниках; с пакетом добавляются таблицы Mitchell 1 «2009 VIN Decoding».
-// Пакет подключает точка входа (флаг сборки VIN_MITCHELL) или пользователь библиотеки: useMitchell(MITCHELL).
+// ---- The Mitchell 1 reference is a separate pluggable package (src/mitchell.ts) ----
+// Without the package the decoder runs on open sources only; with it the Mitchell 1 "2009 VIN Decoding" tables are added.
+// The package is enabled by the entry point (build flag VIN_MITCHELL) or by a library user: useMitchell(MITCHELL).
 let MP: MitchellPack | null = null;
-/** Подключить (или отключить, передав null) данные справочника Mitchell 1 */
+/** Enable (or disable, by passing null) the Mitchell 1 reference data */
 export function useMitchell(pack: MitchellPack | null): void { MP = pack; }
-/** Подключён ли пакет Mitchell 1 */
+/** Whether the Mitchell 1 package is enabled */
 export const hasMitchell = (): boolean => MP !== null;
 
 const ORDER = 'ABCDEFGHJKLMNPRSTUVWXYZ1234567890';
 const YEAR_CHARS = 'ABCDEFGHJKLMNPRSTVWXY123456789';
 
-// Страны по первым двум символам WMI (ISO 3780). Диапазоны из vininfo, распакованы так же, как в оригинале.
+// Countries by the first two WMI characters (ISO 3780). Ranges from vininfo, unpacked the same way as in the original.
 const COUNTRY_EXTRA = [['B-CC', 'Эфиопия'], ['B-HH', 'Руанда'], ['B-TT', 'Эсватини (Свазиленд)'], ['B-UU', 'Уганда'], ['E-A0', 'Россия']];
 const COUNTRY_MAP = (() => {
   const m: Dict = {};
@@ -45,7 +45,7 @@ const COUNTRY_MAP = (() => {
   return m;
 })();
 
-// Частые WMI (3 символа) → производитель
+// Common WMIs (3 characters) → manufacturer
 const WMI: Dict = {
   WVW:'Volkswagen',WV1:'Volkswagen (коммерческие)',WV2:'Volkswagen (микроавтобусы)',WV3:'Volkswagen (грузовые)',WVG:'Volkswagen (SUV)',
   WAU:'Audi',WUA:'Audi Sport (quattro)',TRU:'Audi (Венгрия)',WBA:'BMW',WBS:'BMW M',WBY:'BMW i',WDB:'Mercedes-Benz',WDC:'Mercedes-Benz (SUV)',
@@ -68,8 +68,8 @@ const WMI: Dict = {
   MAL:'Hyundai (Индия)',MA3:'Maruti Suzuki',MHF:'Toyota (Индонезия)',MR0:'Toyota (Таиланд)',MNB:'Ford (Таиланд)',
 };
 
-// Коды завода (11-й символ). Единого стандарта нет: у каждой марки своя таблица.
-// Здесь только то, в чём есть уверенность; список неполный.
+// Plant codes (character 11). There is no common standard: every make has its own table.
+// Only what is certain is here; the list is incomplete.
 const PLANTS: { wmi: string[]; maker: string; map: Dict }[] = [
   { wmi: ['1FA','1FT','1FM','1FD','1ZV'], maker: 'Ford (Сев. Америка)', map: {
     A:'Атланта, США', B:'Оквилл, Канада', F:'Дирборн, США', G:'Чикаго, США', H:'Лорейн, США', K:'Канзас-Сити, США',
@@ -110,8 +110,8 @@ function countryOf(wmi: string): string | null {
   return COUNTRY_MAP[wmi.slice(0, 2)] || null;
 }
 
-// Производитель по WMI: сначала словарь vininfo (3 символа, затем 2), потом наша небольшая таблица
-// Дополнения из universal-vin-decoder (MIT): коды, которых нет в vininfo (или у vininfo есть только 2-символьный префикс)
+// Manufacturer by WMI: first the vininfo dictionary (3 characters, then 2), then our small table
+// Additions from universal-vin-decoder (MIT): codes missing from vininfo (or where vininfo only has a 2-character prefix)
 const WMI_EXTRA: Dict = {
   '3H3': 'Hyundai', KRT: 'Hyundai (Корея)', KRV: 'Hyundai (Корея)', MB2: 'Hyundai (Индия)', MC3: 'Hyundai (Индия)',
   NA6: 'Rayen Vehicle Manufacturing, RVMCO (Иран)', X7M: 'ТагАЗ (Россия, сборка Hyundai)', X89: 'КузбассАвто (Россия)',
@@ -119,11 +119,11 @@ const WMI_EXTRA: Dict = {
 };
 
 const WMI_OVERRIDE: Dict = {
-  Y6D: 'ЗАЗ, Запорожье (часть моделей собрана по лицензии Opel)', // в vininfo это Opel, но под этим кодом выпускали и собственные ЗАЗ
+  Y6D: 'ЗАЗ, Запорожье (часть моделей собрана по лицензии Opel)', // vininfo says Opel, but ZAZ also built its own cars under this code
   KMH: 'Hyundai / Genesis',
 };
 
-// Завод (11-й символ) по таблицам Wikibooks: марка определяется по названию производителя
+// Plant (character 11) from the Wikibooks tables: the make is found by the manufacturer name
 function plantWbKey(maker: string | null | undefined, wmi: string): string | null {
   const m = maker || '';
   if (/Audi/i.test(m)) return 'audi';
@@ -145,7 +145,7 @@ function plantWbKey(maker: string | null | undefined, wmi: string): string | nul
   if (/Mazda/i.test(m)) return 'mazda';
   if (/Mitsubishi/i.test(m)) return 'mitsubishi';
   if (/Toyota|Lexus|Scion/i.test(m)) return 'toyota';
-  if ('123'.includes(wmi[0])) {   // у североамериканских марок таблицы по заводам США; у европейских Ford и GM другая схема
+  if ('123'.includes(wmi[0])) {   // North American makes have US plant tables; European Ford and GM use another scheme
     if (/\bFord\b|Lincoln|Mercury/i.test(m)) return 'ford';
     if (/General Motors|\bGM\b|Chevrolet|Pontiac|Buick|Cadillac|Oldsmobile|GMC|Saturn/i.test(m)) return 'gm';
     if (/Chrysler|Dodge|Jeep|\bRam\b|Plymouth|Eagle|FCA/i.test(m)) return 'chrysler';
@@ -159,26 +159,26 @@ function plantWb(maker: string | null, wmi: string, ch: string): PlantWb | null 
 }
 
 interface Assembler { maker: string | null; key: string | null; src: string | null }
-/** Производитель по WMI. code12 — символы 12–14: у мелкосерийных (третий символ 9) производитель задан шестью символами */
+/** Manufacturer by WMI. code12 — characters 12–14: small manufacturers (third character 9) are identified by six characters */
 function assemblerOf(wmi: string, code12?: string): Assembler {
   if (WMI_OVERRIDE[wmi]) return { maker: WMI_OVERRIDE[wmi], key: null, src: 'ручная поправка' };
   if (wmi[2] === '9' && code12 && /^[0-9A-Z]{3}$/.test(code12) && WMI_WIKI[wmi + code12])
     return { maker: WMI_WIKI[wmi + code12], key: null, src: 'словарь WMI из Википедии (мелкосерийный производитель, символы 1–3 и 12–14)' };
-  // код с 9 на третьем месте общий для многих мелкосерийных производителей: одно название из словаря назвало бы случайного из них
-  // (vininfo: 1G9 — Google). Берём только общую строку Википедии (там перечислены все), иначе — база NHTSA по шести символам.
+  // a code with 9 in third place is shared by many small manufacturers: one dictionary name would pick a random one of them
+  // (vininfo: 1G9 — Google). Take only the shared Wikipedia row (it lists them all), otherwise the NHTSA database by six characters.
   if (wmi[2] === '9' && code12 && USSR_WMI[wmi + code12])
     return { maker: USSR_WMI[wmi + code12], key: null, src: 'русская Википедия: мелкие заводы бывшего СССР (символы 1–3 и 12–14)' };
   if (wmi[2] === '9') return WMI_WIKI[wmi] ? { maker: WMI_WIKI[wmi], key: null, src: 'словарь WMI из Википедии (общий код мелкосерийных производителей)' } : { maker: null, key: null, src: null };
   const vi = WMI_DB[wmi];
   const viKey = Array.isArray(vi) ? vi[1] : null;
   const viName = Array.isArray(vi) ? vi[0] : vi;
-  // 1) vininfo с деталями по марке, чтобы название совпадало с разбором
+  // 1) vininfo with per-make details, so the name matches the breakdown
   if (viKey) return { maker: viName, key: viKey, src: 'vininfo (словарь WMI с деталями по марке)' };
-  // 2) словарь из Википедии (UVD2): точный код, названия подробнее и свежее
+  // 2) the Wikipedia dictionary (UVD2): exact code, fuller and newer names
   if (WMI_WIKI[wmi]) return { maker: WMI_WIKI[wmi], key: null, src: 'словарь WMI из Википедии' };
   if (WMI_WB[wmi]) return { maker: WMI_WB[wmi], key: null, src: 'Wikibooks (список WMI)' };
   if (USSR_WMI[wmi]) return { maker: USSR_WMI[wmi], key: null, src: 'русская Википедия: заводы бывшего СССР' };
-  // 3) vininfo, наши дополнения, затем префиксы из двух символов
+  // 3) vininfo, our additions, then two-character prefixes
   if (viName !== undefined) return { maker: viName, key: null, src: 'vininfo (словарь WMI)' };
   if (WMI_EXTRA[wmi] || WMI[wmi]) return { maker: WMI_EXTRA[wmi] || WMI[wmi], key: null, src: WMI_EXTRA[wmi] ? 'дополнения из UVD (Java)' : 'собственная таблица' };
   const p = wmi.slice(0, 2);
@@ -187,8 +187,8 @@ function assemblerOf(wmi: string, code12?: string): Assembler {
   return Array.isArray(pv) ? { maker: pv[0], key: pv[1], src: 'по первым двум символам WMI' } : { maker: pv, key: null, src: 'по первым двум символам WMI' };
 }
 
-// Другие названия того же WMI в словарях, если они называют другую марку (vininfo — «Scion», Википедия — «Toyota car»).
-// Сравниваются значимые слова: «Honda» и «Honda car made by …» не считаются расхождением.
+// Other names of the same WMI in the dictionaries, when they name a different make (vininfo — "Scion", Wikipedia — "Toyota car").
+// Significant words are compared: "Honda" and "Honda car made by …" do not count as a disagreement.
 const STOP = new Set(['the', 'of', 'co', 'ltd', 'inc', 'motor', 'motors', 'company', 'car', 'cars', 'corp', 'gmbh', 'by', 'made', 'and', 'sa', 'ag', 'suv', 'mpv', 'truck', 'van', 'bus']);
 const words = (x: string): string[] => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 1 && !STOP.has(w));
 export function makerAlternatives(wmi: string, chosen: string | null): [name: string, src: string][] {
@@ -203,14 +203,14 @@ export function makerAlternatives(wmi: string, chosen: string | null): [name: st
   for (const [name, src] of cands) {
     const w = words(name);
     if (name === chosen || !w.length || !mine.size || w.some(x => mine.has(x))) continue;
-    if (out.some(([n]) => words(n).some(x => w.includes(x)))) continue;   // то же самое из другого словаря
+    if (out.some(([n]) => words(n).some(x => w.includes(x)))) continue;   // the same from the other dictionary
     out.push([name, src]);
   }
   return out;
 }
 
-// Hyundai: 4-й символ как линия модели, 11-й как завод. Таблицы из universal-vin-decoder (Java, MIT),
-// которые, в свою очередь, взяты из руководства youcanic.com. Это схема 1990-х – 2010-х; для новых моделей возможны совпадения кодов.
+// Hyundai: character 4 as the model line, 11 as the plant. Tables from universal-vin-decoder (Java, MIT),
+// which in turn come from the youcanic.com guide. This is the 1990s–2010s scheme; newer models may reuse codes.
 const HY_LINE: Dict = { A: 'Atos / Santro / Visto / i10', B: 'Click / Getz', C: 'Accent / Verna / Solaris', D: 'Elantra (XD) / Lantra / i30 / Avante',
   E: 'Sonata (кроме Северной Америки; индийская Sonata)', F: 'Grandeur XG / Azera', G: 'Genesis', H: 'Coupe / Tuscani / Tiburon', J: 'Tucson (2005+); раньше Elantra (2000) и Tiburon (2000–01)',
   K: 'Galloper', M: 'Carstar / Santamo / Trajet', N: 'Terracan / Veracruz', P: 'Matrix', R: 'Grace', S: 'Santa Fe',
@@ -229,7 +229,7 @@ function hyundaiDetails(vin: string): Row[] | null {
   return rows;
 }
 
-// ---- Помощники для игры: обратный поиск по названию производителя и таблицам заводов ----
+// ---- Helpers for the game: reverse lookup by manufacturer name and plant tables ----
 let MAKER_INDEX: Map<string, string[]> | null = null;
 export function wmiByMaker(maker: string): string[] {
   if (!MAKER_INDEX) {
@@ -250,7 +250,7 @@ export function plantTable(maker: string | null | undefined, wmi: string): { key
   return k && PLANTS_WB[k] ? { key: k, map: PLANTS_WB[k] } : null;
 }
 
-// Детали по марке (Lada, Renault, Opel, Nissan, Ford Australia): коды позиций 5–17 по таблицам vininfo
+// Per-make details (Lada, Renault, Opel, Nissan, Ford Australia): codes of positions 5–17 from the vininfo tables
 const isField = (v: BrandSpec[string]): v is FieldSpec => !!v && typeof v === 'object' && !Array.isArray(v);
 function brandDetails(vin: string, key: string): Row[] | null {
   const spec = DETAILS[key];
@@ -262,7 +262,7 @@ function brandDetails(vin: string, key: string): Row[] | null {
     return { code, defs };
   };
   const m = val(spec.model);
-  if (!m.defs[m.code]) return null; // марка найдена, но модель по коду не определилась
+  if (!m.defs[m.code]) return null; // the make is known, but the model code did not resolve
   const hide = spec._hide || [];
   const rows: Row[] = [];
   for (const k of Object.keys(spec)) {
@@ -295,7 +295,7 @@ function modelYear(vin: string, pos = 9): YearInfo | null {
   const now = new Date().getFullYear();
   const cands = [1980 + i, 2010 + i].filter(y => y <= now + 1);
   let value = cands[cands.length - 1], alt = cands.length > 1 ? cands[0] : null;
-  // Правило Северной Америки: 7-й символ буква → 2010+, цифра → до 2009
+  // North American rule: character 7 is a letter → 2010+, a digit → up to 2009
   if (/[1-5]/.test(vin[0]) && cands.length > 1) {
     const late = /[A-Z]/.test(vin[6]);
     value = late ? cands[1] : cands[0];
@@ -305,15 +305,15 @@ function modelYear(vin: string, pos = 9): YearInfo | null {
 }
 
 
-// ---- Старые VIN (до 1981): у каждой фирмы своя схема ----
-// Каждый декодер возвращает: segments (для окраски символов) и rows (строки для вывода).
+// ---- Old VINs (before 1981): every company has its own scheme ----
+// Every decoder returns segments (to colour the characters) and rows (the lines to show).
 export const NOTE_STD = 'до 1981 года единого стандарта не было: у каждой фирмы своя схема';
 
 export function legacyResult(vin: string, format: string, segments: Segment[], rows: Row[]): LegacyDecode {
   return { vin, legacy: true, errors: [], format, segments, rows };
 }
 
-// Chrysler Corporation 1968–1980, 13 символов: «BS23J0B275411». Источник таблиц: MoTales (D. Zatz).
+// Chrysler Corporation 1968–1980, 13 characters: "BS23J0B275411". Table source: MoTales (D. Zatz).
 const CH_LINE: Dict = { B: 'Barracuda (1968–74), Caravelle (Канада)', C: 'Newport, 300, New Yorker и другие Chrysler', D: 'Polara, Monaco, Dodge',
   E: 'St. Regis', F: 'LeBaron', G: 'Diplomat', H: 'Volare', J: 'Challenger', L: 'Dart', N: 'Aspen', P: 'Fury',
   R: 'Belvedere, Satellite, Fury (1976–78)', S: 'Cordoba', T: 'Newport, New Yorker', V: 'Valiant, Duster',
@@ -325,10 +325,10 @@ const CH_BODY: Dict = { 1: 'седан', 2: 'хардтоп с B-стойкой'
 const CH_PLANT: Dict = { A: 'Lynch Road, Детройт', B: 'Hamtramck, Детройт', C: 'Jefferson Ave, Детройт', D: 'Belvidere, Иллинойс',
   E: 'Лос-Анджелес', F: 'Ньюарк, Делавэр', G: 'Сент-Луис, Миссури', H: 'New Stanton, Пенсильвания',
   P: 'Wyoming Road, Виндзор (экспорт)', R: 'Виндзор, Канада', X: 'St. Louis #2 (North), Фентон, Миссури (с 1973)' };
-// Коды, которые подтверждает таблица заводов Wikibooks (тот же завод под той же буквой); остальные взяты без первоисточника
+// Codes confirmed by the Wikibooks plant table (the same plant under the same letter); the rest have no primary source
 const CH_PLANT_OK = new Set(['A', 'C', 'D', 'F', 'G', 'R', 'X']);
 export const FORD_PLANT_OK = new Set(['A', 'B', 'C', 'F', 'G', 'H', 'K', 'M', 'N', 'P', 'R', 'S', 'T', 'U', 'W', 'X', 'Y', 'Z']);
-/** Строка «Завод» для старых номеров Ford и Chrysler: подтверждён ли код таблицей Wikibooks */
+/** The "Plant" row for old Ford and Chrysler numbers: whether the Wikibooks table confirms the code */
 export function plantRow(label: string, own: Dict, ok: Set<string>, wbAll: Dict<string[]>, code: string): Row {
   const name = own[code];
   const later = wbAll[code] && (wbAll[code].length > 2 ? `${wbAll[code].slice(0, 2).join('; ')} и ещё ${wbAll[code].length - 2}` : wbAll[code].join('; '));
@@ -337,7 +337,7 @@ export function plantRow(label: string, own: Dict, ok: Set<string>, wbAll: Dict<
   if (ok.has(code)) return [label, `${name} (${code})`, 'под этой буквой тот же завод и в таблице Wikibooks'];
   return [label, `${name} (${code})`, `по справочнику без первоисточника, возможны неточности${wb[code] ? `; в Wikibooks под этой буквой более поздние заводы: ${wb[code]}` : ''}`];
 }
-// GM: заводы с годами работы по Wikibooks; для номера выбираются те, что работали в один из возможных годов
+// GM: plants with their years of operation from Wikibooks; for a number, those that ran in one of the possible years
 export function gmPlantRow(label: string, code: string, years: number[]): Row {
   const all = GM_PLANTS_WB[code] || [];
   const hit = all.filter(([, rs]) => rs.some(([a, b]) => years.some(y => y >= a && y <= b)));
@@ -345,7 +345,7 @@ export function gmPlantRow(label: string, code: string, years: number[]): Row {
   const own = GM_PLANT[code];
   return [label, own ? `${own} (${code})` : code, own ? 'по справочнику без первоисточника: в Wikibooks этот код для этих лет не указан' : 'нет в справочнике'];
 }
-// Код двигателя: [от года, до года, описание]. Коды использовались повторно, значение зависит от года.
+// Engine code: [from year, to year, description]. Codes were reused, the meaning depends on the year.
 const CH_ENGINE: Dict<[number, number, string][]> = {
   A: [[1966,1969,'170 slant six'],[1978,1982,'VW 1.7, 4 цил. (Omni/Horizon)']],
   B: [[1966,1969,'225 slant six'],[1970,1974,'198 slant six']],
@@ -372,7 +372,7 @@ function chEngine(code: string, years: number[]): [number, number, string][] {
   return (CH_ENGINE[code] || []).filter(([a, b]) => years.some(y => y >= a && y <= b));
 }
 
-// Значения tpocr.com по кандидатам года: марка определяется по букве модельного ряда (у Plymouth, Dodge, Chrysler буквы свои)
+// tpocr.com values per candidate year: the make is found by the car line letter (Plymouth, Dodge and Chrysler have their own letters)
 function mopTp(vin: string, years: number[]) {
   return years.map(y => {
     const make = Object.keys(TP_MOPAR).find(m => TP_MOPAR[m][y] && TP_MOPAR[m][y].l && TP_MOPAR[m][y].l![vin[0]]);
@@ -388,11 +388,11 @@ function chryslerRow(label: string, per: { y: number; v: string | null }[], fall
 }
 
 function decodeChryslerLegacy(raw: string): LegacyDecode | null {
-  const vin = raw.slice(0, 5) + raw[5].replace('O', '0') + raw.slice(6); // в 6-й позиции «О» = ноль
+  const vin = raw.slice(0, 5) + raw[5].replace('O', '0') + raw.slice(6); // in position 6 an "O" means zero
   if (!/^[A-Z]{2}\d{2}[A-Z]\d[A-Z]\d{6}$/.test(vin)) return null;
   const d = +vin[5];
   let years = (d === 0 ? [1970, 1980] : d <= 5 ? [1970 + d] : [1960 + d, 1970 + d]).filter(y => y >= 1966 && y <= 1980);
-  // Если код двигателя существовал только в части кандидатов, год уточняется по нему
+  // If the engine code existed only in some of the candidates, it narrows the year
   const has = (y: number) => chEngine(vin[4], [y]).length > 0 || mopTp(vin, [y]).some(e => !!(e.t && e.t.e && e.t.e[vin[4]]));
   const fit = years.filter(has);
   const narrowed = fit.length > 0 && fit.length < years.length;
@@ -427,11 +427,11 @@ function decodeChryslerLegacy(raw: string): LegacyDecode | null {
      ['Серийный номер', vin.slice(7)]]);
 }
 
-// ---- Перевод сокращений из американских справочников ----
+// ---- Translating abbreviations from the US references ----
 const RU_TOK: [RegExp, string][] = [[/\b(\d) Dr\b/g, '$1 дв.'], [/\bSed\b/g, 'седан'], [/\bHT\b/g, 'хардтоп'], [/\bS\/W\b/g, 'универсал'], [/\bCpe\b/g, 'купе'],
   [/\bConv\b/g, 'кабриолет'], [/\bHB\b/g, 'хэтчбек'], [/\bHatchback\b/g, 'хэтчбек'], [/\bexc\b/g, 'кроме'], [/\bDsl\b/g, 'дизель'], [/\bCanada\b/g, 'Канада']];
 export function ruBody(s: string): string { return RU_TOK.reduce((x, [r, t]) => x.replace(r, t), s); }
-// «8-350 (5.7) 4BC 145HP» -> «8 цил., 350 cid (5,7 л), карб. 4 камеры, 145 hp»
+// "8-350 (5.7) 4BC 145HP" -> "8 cyl., 350 cid (5.7 l), 4-barrel carb., 145 hp"
 export function ruEngine(s: string): string {
   const m = /^(\d)-(\d+) \(([\d.]+)\) (\d)BC(?: (\d+)HP)?(.*)$/.exec(s) || null;
   const m2 = !m && /^(\d)-(\d+) \(([\d.]+)\) ([A-Z]+)(?: (\d+)HP)?(.*)$/.exec(s);
@@ -445,13 +445,13 @@ export function ruTrans(s: string): string {
     .replace(/Flr Shift/g, 'рычаг на полу').replace(/w\/o ?OD/g, 'без овердрайва').replace(/w\/OD/g, 'с овердрайвом');
 }
 
-// Ford / Mercury / Lincoln 1965–1980, 11 символов: «0F02G100001». Таблицы кузова и двигателя: 1965–1975 по tpocr.com, 1974–1980 по Mitchell 1 (пакет).
+// Ford / Mercury / Lincoln 1965–1980, 11 characters: "0F02G100001". Body and engine tables: 1965–1975 from tpocr.com, 1974–1980 from Mitchell 1 (package).
 export const FORD_PLANT: Dict = { A: 'Атланта', B: 'Оквилл, Канада', C: 'Ontario Truck, Канада', D: 'Даллас', E: 'Mahwah, Нью-Джерси', F: 'Дирборн',
   G: 'Чикаго', H: 'Лорейн, Огайо', J: 'Лос-Анджелес', K: 'Канзас-Сити', L: 'Лонг-Бич', M: 'Мексика (Куаутитлан)', N: 'Норфолк',
   P: 'Твин-Ситис (Сент-Пол)', R: 'Сан-Хосе', S: 'Pilot Plant', T: 'Метьюкен (Эдисон), Нью-Джерси', U: 'Луисвилл', W: 'Уэйн, Мичиган',
   X: 'Сент-Томас, Канада', Y: 'Уиксом, Мичиган', Z: 'Сент-Луис' };
 
-// Таблицы tpocr.com: кузов «Mustang: 2 Dr HT Bench seat», двигатель «8-428 4BC, CJ Ram Air»
+// tpocr.com tables: body "Mustang: 2 Dr HT Bench seat", engine "8-428 4BC, CJ Ram Air"
 const TP_TOK: [RegExp, string][] = [[/\bFastback\b/g, 'фастбэк'], [/\bBench seat\b/g, 'передний диван'], [/\bBucket seat\b/g, 'раздельные передние сиденья'],
   [/\b(\d+(?:\+\d+| & \d+)?) Pass\./g, '$1 мест'], [/\bVinyl (?:roof|top)\b/g, 'виниловая крыша'], [/\bLow Comp\./g, 'низкая степень сжатия'],
   [/\bPolice\b/g, 'полицейский'], [/\bTaxi\b/g, 'такси'], [/\bExport\b/g, 'экспорт'], [/\bPremium fuel\b/g, 'бензин премиум'],
@@ -513,7 +513,7 @@ function decodeFordLegacy(vin: string): LegacyDecode | null {
      ['Серийный номер', vin.slice(5)]]);
 }
 
-// General Motors 1965–1980, 13 символов: «136370L100001» (до 1971) и «1Q87H2N100001» (1972–1980)
+// General Motors 1965–1980, 13 characters: "136370L100001" (before 1971) and "1Q87H2N100001" (1972–1980)
 const GM_MAKE: Dict = { 1: 'Chevrolet', 2: 'Pontiac', 3: 'Oldsmobile', 4: 'Buick', 6: 'Cadillac' };
 const GM_BODY: Dict = { 37: '2-дверное купе / хардтоп', 67: 'кабриолет', 87: '2-дверное купе (Camaro, Firebird)' };
 const GM_PLANT: Dict = { A: 'Атланта', B: 'Балтимор', C: 'Саутгейт, Калифорния', D: 'Доравилл, Джорджия', E: 'Линден, Нью-Джерси', F: 'Флинт, Мичиган',
@@ -539,7 +539,7 @@ function decodeGmLegacy(vin: string): LegacyDecode | null {
   let serKey = '', serName: string | undefined;
   if (mt) { serKey = vin[1]; serName = mt.s[serKey]; }
   else if (tp && tp.s) for (const k of digital ? [vin.slice(1, 5), vin.slice(1, 3), vin[1]] : [vin[1]]) if (tp.s[k]) { serKey = k; serName = tp.s[k]; break; }
-  const joint = serKey.length === 4;                                        // серия и кузов одним кодом
+  const joint = serKey.length === 4;                                        // series and body in one code
   const bt = mt ? mt.b : tp && tp.b, bodyV = !joint && bt && bt[body];
   const bodyTxt = bodyV ? `${ru(bodyV)} (${body})` : GM_BODY[body] ? `${GM_BODY[body]} (${body})` : body;
   const rows: Row[] = [
@@ -565,8 +565,8 @@ function decodeGmLegacy(vin: string): LegacyDecode | null {
   return legacyResult(vin, 'GM', segments, rows);
 }
 
-// American Motors 1966–1980, 13 символов. 1966–1967: «A7K S 5 7 A…» — завод, коробка, кузов, модель, двигатель;
-// с 1968: «A9S055A…» — коробка, серия, кузов, модель/класс, двигатель. 1966–1975 по tpocr.com, 1974–1980 — пакет Mitchell 1.
+// American Motors 1966–1980, 13 characters. 1966–1967: "A7K S 5 7 A…" — plant, transmission, body, model, engine;
+// since 1968: "A9S055A…" — transmission, series, body, model/class, engine. 1966–1975 from tpocr.com, 1974–1980 — the Mitchell 1 package.
 const AMC_PLANT: Dict = { B: 'Брамптон, Онтарио, Канада', K: 'Кеноша, Висконсин' };
 function decodeAmc(vin: string): LegacyDecode | null {
   const old = /^A[67][BK][A-Z]\d\d[A-Z]\d{6}$/.test(vin);
@@ -574,7 +574,7 @@ function decodeAmc(vin: string): LegacyDecode | null {
   const c = vin[1];
   const cands = old ? [1960 + +c] : c === 'A' ? [1980] : c === '0' ? [1970, 1980] : +c <= 5 ? [1970 + +c] : +c <= 7 ? [1970 + +c] : [1960 + +c, 1970 + +c];
   const L = MP && MP.legacy;
-  const late = L && !old ? L.amc(vin) : null;                     // Mitchell 1: один год 1974–1980
+  const late = L && !old ? L.amc(vin) : null;                     // Mitchell 1: one year, 1974–1980
   const lateYear = late ? +late.rows.find(r => r[0] === 'Модельный год')![1] : 0;
   const tpYears = cands.filter(y => TP_AMC[y] && y !== lateYear);
   if (!tpYears.length) return late;
@@ -605,8 +605,8 @@ function decodeAmc(vin: string): LegacyDecode | null {
   return legacyResult(vin, fmt, segments, rows);
 }
 
-// BMW 02 (1600, 2002, 2002tii), номер шасси из 7 цифр. Диапазоны для рынка США 1967–1976 (таблица Dean Cain);
-// начало выпуска 2002 не для США — 1650001 (Википедия, «BMW 02 Series»).
+// BMW 02 (1600, 2002, 2002tii), a 7-digit chassis number. US market ranges 1967–1976 (the Dean Cain table);
+// non-US 2002 production starts at 1650001 (Wikipedia, "BMW 02 Series").
 function decodeBmw02(vin: string): LegacyDecode | null {
   if (!/^\d{7}$/.test(vin)) return null;
   const n = +vin;
@@ -626,7 +626,7 @@ function decodeBmw02(vin: string): LegacyDecode | null {
   return legacyResult(vin, 'BMW 02, номер шасси (7 цифр)', [['serial', 0, 7, 'номер шасси']], rows);
 }
 
-// Porsche 356 (1950–1965): номер шасси из 4–6 цифр. Диапазоны — каталоги запчастей Porsche Classic KAT071/KAT072.
+// Porsche 356 (1950–1965): a 4–6 digit chassis number. Ranges from the Porsche Classic parts catalogues KAT071/KAT072.
 const P356_BODY: [RegExp, string][] = [[/\bCoupe\b/g, 'купе'], [/\bCabrio\b/g, 'кабриолет'], [/\bHardtop\b/g, 'хардтоп']];
 function decodePorsche356(vin: string): LegacyDecode | null {
   if (!/^\d{4,6}$/.test(vin)) return null;
@@ -645,7 +645,7 @@ function decodePorsche356(vin: string): LegacyDecode | null {
      ['Порядковый номер', vin]]);
 }
 
-// Cadillac 1965–1970, 8 символов: «J8123456» — буква модели, цифра года, серийный номер (таблицы tpocr.com)
+// Cadillac 1965–1970, 8 characters: "J8123456" — model letter, year digit, serial number (tpocr.com tables)
 function decodeCadillac6570(vin: string): LegacyDecode | null {
   const m = /^([A-Z])([5-90])(\d{6})$/.exec(vin);
   if (!m) return null;
@@ -659,7 +659,7 @@ function decodeCadillac6570(vin: string): LegacyDecode | null {
 
 
 
-// ---- Audi и VW: модельная линия по 7–8-му символам. Сначала справочник Mitchell 1 (если подключён), затем Wikibooks ----
+// ---- Audi and VW: model line by characters 7–8. First the Mitchell 1 reference (when enabled), then Wikibooks ----
 const AUDI_17 = /^(WAU|WA1|WUA|TRU)$/;
 function audiDetails(vin: string): Row[] | null {
   if (!AUDI_17.test(vin.slice(0, 3))) return null;
@@ -678,7 +678,7 @@ function vwDetails(vin: string): Row[] | null {
   return MP && MP.details.vwType(vin);
 }
 
-// ---- Volvo: VIN 1981+ (YV1, YV2, YV4…), таблицы Wikibooks (американский рынок) ----
+// ---- Volvo: VIN 1981+ (YV1, YV2, YV4…), Wikibooks tables (US market) ----
 function volvoDetails(vin: string): Row[] | null {
   if (!/^YV[1-4]$/.test(vin.slice(0, 3))) return null;
   const my = modelYear(vin), y = my ? my.value : null;
@@ -698,7 +698,7 @@ function volvoDetails(vin: string): Row[] | null {
   return rows;
 }
 
-// ---- Kia: линия модели и двигатель по таблицам Wikibooks (американский рынок) ----
+// ---- Kia: model line and engine from the Wikibooks tables (US market) ----
 const KIA_WMI = new Set(KIA_WB.wmi.filter(w => w !== 'TMA' && w !== 'Z94'));
 function kiaDetails(vin: string): Row[] | null {
   if (!KIA_WMI.has(vin.slice(0, 3))) return null;
@@ -709,7 +709,7 @@ function kiaDetails(vin: string): Row[] | null {
   };
   const late = y && y >= 2010;
   const line = late ? pick(KIA_WB.l2[vin[3]], y) : pick(KIA_WB.l1[vin.slice(3, 5)], y);
-  // двигатель: сначала записи, где упомянута найденная модель, иначе все записи этого кода за год
+  // engine: first the entries that mention the model found, otherwise every entry of this code for the year
   const names = line ? line.split(' / ').map(n => n.replace(/\s*\(.*$/, '').replace(/\s*\[.*$/, '').trim().split(' ')[0]).filter(n => n.length >= 2) : [];
   const all = ((late ? KIA_WB.e2 : KIA_WB.e1)[vin[7]] || []).filter(([, a, b]) => !y || y >= a && y <= b);
   const byModel = names.length ? all.filter(([t]) => names.some(n => t.includes(n))) : [];
@@ -720,7 +720,7 @@ function kiaDetails(vin: string): Row[] | null {
     ['Двигатель (8-й символ)', eng || `код ${vin[7]}`, eng ? 'по таблицам Wikibooks; для европейских Kia коды могут отличаться' : 'такого кода для этого года нет']];
 }
 
-// ---- Mercedes-Benz, американский рынок 2002+: серия и кузов (4–5-й символы) + модель (6–7-й), таблицы Wikibooks ----
+// ---- Mercedes-Benz, US market 2002+: series and body (characters 4–5) + model (6–7), Wikibooks tables ----
 function mercedesWbDetails(vin: string): Row[] | null {
   if (!/^(WD[A-Z0-9]|W1[A-Z0-9]|4JG|55S|WMX)$/.test(vin.slice(0, 3))) return null;
   const hit = MB_WB[vin.slice(3, 5)] && MB_WB[vin.slice(3, 5)][vin.slice(5, 7)];
@@ -729,8 +729,8 @@ function mercedesWbDetails(vin: string): Row[] | null {
     ['Модель и двигатель (6–7-й символы)', hit, 'по таблицам Wikibooks для американского рынка; в скобках шасси (например, W212), годы и двигатель']];
 }
 
-// ---- Jaguar 2000–2015 и Land Rover 1987–2016 (американский рынок), таблицы Wikibooks ----
-// годы из текста вида «('05-'09)», «('93-'95, '97)», «('10-)»
+// ---- Jaguar 2000–2015 and Land Rover 1987–2016 (US market), Wikibooks tables ----
+// years from text like "('05-'09)", "('93-'95, '97)", "('10-)"
 function wbYears(txt: string): [number, number][] {
   const out: [number, number][] = [];
   for (const m of txt.matchAll(/'(\d\d)(?:\s*-\s*(?:'(\d\d))?)?/g)) {
@@ -769,7 +769,7 @@ function landRoverDetails(vin: string): Row[] | null {
     ['Двигатель (8-й символ)', eng || `код ${vin[7]}`, eng ? 'по таблицам Wikibooks, выбор по модели и году' : 'такого кода для этой модели и года нет']];
 }
 
-// Mercedes-Benz 1959–1983 (14 цифр): «123 183 22 123456». Источник: MB Spares.
+// Mercedes-Benz 1959–1983 (14 digits): "123 183 22 123456". Source: MB Spares.
 const MB_SERIES: Dict = { 105: 'W105 (219)', 107: 'SL (R107/C107, двухместный)', 110: 'W110', 111: 'W111 (седан, купе, кабриолет)', 114: 'W114',
   116: 'S-класс W116 (1972–1980)', 123: 'W123 (1976–1985)', 124: 'W124 (1985–1995)', 126: 'S-класс W126 (1979–1991)',
   180: 'W180 (220S)', 201: 'W201 (1982–1993)' };
@@ -807,13 +807,13 @@ function decodeMercedesLegacy(vin: string): LegacyDecode | null {
     [['wmi', 0, 3, 'модельный ряд'], ['vds', 3, 6, 'версия'], ['chk', 6, 8, letter ? 'рынок и завод' : 'рынок, руль, коробка'], ['serial', 8, 14, 'серийный номер']], rows);
 }
 
-// Porsche до 1981 года. Источник: 911UK (классические форматы).
+// Porsche before 1981. Source: 911UK (classic formats).
 const PO_MODEL: Dict = { 911: '911', 914: '914/6', 924: '924', 928: '928', 930: '911 Turbo', 931: '924 Turbo' };
 const PO_V68: Dict = { 0: '911 S/L купе или 912 купе (Karmann)', 1: '911 L купе', 2: '911 T купе или 912 купе', 3: '911 S купе', 9: '911 R' };
 const PO_V69: Dict = { 0: '912', 1: '911 T', 2: '911 E', 3: '911 S' };
 
 function decodePorsche(vin: string): LegacyDecode | null {
-  vin = vin.replace(/^(9\dA)O/, '$10'); // в справочнике ноль в 4-й позиции 1980 года напечатан буквой O
+  vin = vin.replace(/^(9\dA)O/, '$10'); // the reference prints the zero in position 4 of 1980 as the letter O
   const ref = MP && MP.porscheRef(vin.slice(0, 6));
   const REF: Row[] = ref ? [['По справочнику Mitchell 1', ref, 'ключ: первые 6 символов номера']] : [];
   const NOTE = 'до 1981 года номера Porsche менялись несколько раз; значения вариантов зависят от модели и года';
@@ -867,7 +867,7 @@ function decodeLegacy(vin: string): LegacyDecode | null {
   if (n === 13) return first(vin, [decodeGmLegacy, decodeAmc, L && L.colt, L && L.jeep, L && L.gmTruck, L && L.moparTruck, decodeChryslerLegacy]);
   if (n === 14) return decodeMercedesLegacy(vin);
   if (n >= 4 && n <= 6) {
-    // голый номер неоднозначен: если подходит и таблица Volvo (пакет Mitchell 1), основной остаётся Volvo, Porsche 356 — вариантом
+    // a bare number is ambiguous: when the Volvo table (Mitchell 1 package) also fits, Volvo stays the main answer and the Porsche 356 an alternative
     const p = decodePorsche356(vin), v = n >= 5 && L ? L.volvo(vin) : null;
     if (p && v) {
       const m = p.rows.find(r => r[0] === 'Модель и кузов')!, y = p.rows.find(r => r[0] === 'Модельный год')!;
@@ -881,10 +881,10 @@ function decodeLegacy(vin: string): LegacyDecode | null {
   return null;
 }
 
-// ---- Номера кузова JDM (внутренний рынок Японии): «ZZT231-0012345», «DBA-ZVW30-1234567» ----
-// Справочник составлен по памяти, возможны неточности. Ключ: код модели. Используется, только если кода нет в таблице
-// из японской Википедии (src/data/jdm-wiki.ts). Сверка 12.11.2026: KZN185 исправлен (Hilux Surf, а не Land Cruiser Prado);
-// после этого 81 из 97 кодов совпадают с Википедией, 9 — та же машина под другим названием (March/Micra, Roadster/MX-5), 7 в Википедии нет.
+// ---- JDM chassis numbers (Japanese domestic market): "ZZT231-0012345", "DBA-ZVW30-1234567" ----
+// Written from memory, may be inaccurate. Key: model code. Used only when the code is missing from the table
+// from the Japanese Wikipedia (src/data/jdm-wiki.ts). Checked 12.11.2026: KZN185 fixed (Hilux Surf, not Land Cruiser Prado);
+// after that 81 of 97 codes match Wikipedia, 9 are the same car under another name (March/Micra, Roadster/MX-5), 7 are missing from Wikipedia.
 const JDM: Dict<[brand: string, model: string, years: string]> = {
   AE86:['Toyota','Corolla Levin / Sprinter Trueno','1983–1987'], AE101:['Toyota','Corolla Levin / Sprinter Trueno','1991–1995'],
   AE111:['Toyota','Corolla Levin / Sprinter Trueno','1995–2000'], JZA80:['Toyota','Supra','1993–2002'],
@@ -923,8 +923,8 @@ const JDM: Dict<[brand: string, model: string, years: string]> = {
 };
 
 
-// Структура кодов модели Toyota/Lexus: буквы кода собираются из кода двигателя и кода платформы (формула из Wikipedia).
-// Средняя буква трёхбуквенного кода: [тип силовой установки, 2-я буква двигателя, 1-я буква платформы]
+// Toyota/Lexus model code structure: the code letters combine the engine code and the platform code (formula from Wikipedia).
+// Middle letter of a three-letter code: [power unit type, 2nd engine letter, 1st platform letter]
 const TY_MID: Dict<[fuel: string, engine2: string, platform1: string]> = { U: ['дизель', 'D', 'A'], L: ['дизель', 'D', 'X'], G: ['бензин', 'R', 'A'], S: ['бензин', 'R', 'X'],
   N: ['бензин', 'Z', 'A'], C: ['бензин', 'Z', 'X'], W: ['гибрид', 'R', ''], Y: ['гибрид', 'R', 'A'], V: ['гибрид', 'R', 'X'],
   K: ['гибрид', 'Z', ''], T: ['гибрид', 'Z', 'A'], H: ['гибрид', 'Z', 'X'] };
@@ -941,29 +941,29 @@ function toyotaStructure(code: string): string | null {
   return null;
 }
 
-// Поиск кода в таблице из японской Википедии. «#» в коде — любая цифра («NCP6#» = NCP60, NCP61, NCP65);
-// буквенный хвост кода в Википедии часто указывает кузов («UZJ100W», «ANH1#W»), а в номере кузова его нет — сравниваем и без него.
+// Code lookup in the Japanese Wikipedia table. "#" in a code is any digit ("NCP6#" = NCP60, NCP61, NCP65);
+// a letter tail in Wikipedia often names the body ("UZJ100W", "ANH1#W") and is missing from the chassis number, so compare without it too.
 type JdmWikiEntry = (typeof JDM_WIKI)[string][number];
 let JDM_KEYS: [re: RegExp, stripped: RegExp | null, entries: JdmWikiEntry[], series: boolean][] | null = null;
 const stripTail = (k: string) => { const t = k.replace(/[A-Z]+$/, ''); return /[\d#]/.test(t) && t !== k ? t : null; };
-// «*» в начале — серия Toyota: «*X10#» (из «X100系») = JZX100, GX100… — перед буквой серии 1–3 буквы
+// a leading "*" is a Toyota series: "*X10#" (from "X100系") = JZX100, GX100… — 1–3 letters before the series letter
 const keyRe = (k: string) => new RegExp('^' + k.replace(/^\*/, '[A-Z]{1,3}').replace(/#/g, '\\d') + '$');
 function jdmWikiLookup(code: string): JdmWikiEntry[] | null {
   if (!code) return null;
   if (!JDM_KEYS) JDM_KEYS = Object.entries(JDM_WIKI).map(([k, v]) => { const t = stripTail(k); return [keyRe(k), t ? keyRe(t) : null, v, k.startsWith('*')]; });
   const exact = JDM_WIKI[code] || [];
-  // точные коды раньше серий
+  // exact codes before series
   const tail = stripTail(code);
   const hit = ([re, st]: [RegExp, RegExp | null]) => re.test(code) || (st && st.test(code)) || (tail && (re.test(tail) || (st && st.test(tail))));
   const more = JDM_KEYS.filter(([re, st, , series]) => !series && hit([re, st])).flatMap(([, , v]) => v);
-  // серии Toyota («*X10#» из «X100系») — только если прямых совпадений нет: под шаблон серии подходят и чужие коды (BNR34 ~ «*R3#»).
-  // И только для кодов «буквы + цифры» без буквенного хвоста: у Suzuki, Mazda, Mitsubishi код кончается буквой (HA36S, NA6CE, CT9A)
+  // Toyota series ("*X10#" from "X100系") only when there are no direct matches: other makers' codes also fit a series pattern (BNR34 ~ "*R3#").
+  // And only for "letters + digits" codes without a letter tail: Suzuki, Mazda, Mitsubishi codes end with a letter (HA36S, NA6CE, CT9A)
   if (!exact.length && !more.length && /^[A-Z]{2,4}\d{2,3}$/.test(code))
     more.push(...JDM_KEYS.filter(([re, st, , series]) => series && hit([re, st])).flatMap(([, , v]) => v));
   const all = [...exact, ...more.filter(e => !exact.includes(e))];
   return all.length ? all : null;
 }
-/** Код известен по таблицам (для буквенных кодов Subaru вроде GDB, у которых нет цифр) */
+/** The code is known from the tables (for Subaru letter codes like GDB, which have no digits) */
 const jdmKnown = (code: string) => !!(JDM_WIKI[code] || JDM[code]);
 
 export function decodeJdm(raw: unknown): JdmDecode | null {
@@ -975,7 +975,7 @@ export function decodeJdm(raw: unknown): JdmDecode | null {
   const cert = parts.length === 3 ? parts[0] : null;
   if (!/^\d{5,8}$/.test(serial) || !(/^[A-Z]{1,5}\d{1,3}[A-Z]{0,2}$/.test(code) || (/^[A-Z]{3,4}$/.test(code) && jdmKnown(code)))) return null;
   if (cert && !/^[A-Z0-9]{1,4}$/.test(cert)) return null;
-  // японская Википедия важнее таблицы по памяти; код без буквенного хвоста — запасной вариант («NA6CE» -> «NA6»)
+  // the Japanese Wikipedia wins over the table from memory; the code without its letter tail is the fallback ("NA6CE" -> "NA6")
   const wk = jdmWikiLookup(code);
   const wiki = wk && wk.map(([brand, model, gen, years, article]) => ({ brand, model, gen, years, article }))
     .filter((w, i, all) => all.findIndex(x => x.model === w.model && x.gen === w.gen) === i);
@@ -988,7 +988,7 @@ export function decodeJdm(raw: unknown): JdmDecode | null {
     toyotaRef: tRef, subaruRef: sRef, match: m && { brand: m[0], model: m[1], years: m[2] }, wiki, certInfo: cert ? decodeJdmCert(cert) : null };
 }
 
-// Частичный VIN (8–16 символов, «*» = неизвестный символ): только то, что видно по известным позициям
+// Partial VIN (8–16 characters, "*" = unknown character): only what the known positions show
 function partialInfo(vin: string): PartialDecode {
   const res: PartialDecode = { vin, errors: [`В VIN должно быть 17 символов, сейчас ${vin.length}.`], partial: true };
   if (!vin.slice(0, 3).includes('*')) {
@@ -1001,12 +1001,12 @@ function partialInfo(vin: string): PartialDecode {
   return res;
 }
 
-// ---- Peugeot (Европа): модельная линия по 4-му символу. Источник: Wikibooks, CC BY-SA ----
-// Американские Peugeot 1981–1992 (все собраны в Сошо, 11-й символ S) расшифровывает база NHTSA, здесь только европейский формат.
+// ---- Peugeot (Europe): model line by character 4. Source: Wikibooks, CC BY-SA ----
+// US Peugeots 1981–1992 (all built in Sochaux, character 11 S) are decoded by the NHTSA database; only the European format is here.
 const PEUGEOT_LINE: Dict = { 2: '206', 3: '307', 4: '308', 6: '407', 7: '306 или Partner', 8: '406 или 508', 9: '308', B: 'Expert', C: '208', D: '301', M: '3008', U: '2008' };
 function peugeotDetails(vin: string): Row[] | null {
   if (!/^(VF3|VR3|VS8)$/.test(vin.slice(0, 3))) return null;
-  if (vin[10] === 'S' && /[A-E]/.test(vin[3]) && vin.startsWith('VF3')) return null;   // американский формат 1981–1992
+  if (vin[10] === 'S' && /[A-E]/.test(vin[3]) && vin.startsWith('VF3')) return null;   // US format 1981–1992
   const line = PEUGEOT_LINE[vin[3]];
   return [
     ['Модельная линия (4-й символ)', line ? `Peugeot ${line}` : `код ${vin[3]}`, line ? 'по таблице Wikibooks; один код бывает у нескольких поколений' : 'нет в справочнике'],
@@ -1014,9 +1014,9 @@ function peugeotDetails(vin: string): Row[] | null {
   ];
 }
 
-// ---- Мотоциклы Bajaj и Dafra (Индия, Бразилия), по таблицам vininfo 1.11.0 (BSD-3-Clause) ----
+// ---- Bajaj and Dafra motorcycles (India, Brazil), from the vininfo 1.11.0 tables (BSD-3-Clause) ----
 const BAJAJ_COMMON: Dict = { A92: 'Dominar 160', A36: 'Dominar 200', A67: 'Dominar 400', B65: 'Dominar 250' };
-const BAJAJ_BR_2026: Dict = { A92: 'Dominar NS160', A36: 'Dominar NS200' };   // Бразилия, с 2026 модельного года
+const BAJAJ_BR_2026: Dict = { A92: 'Dominar NS160', A36: 'Dominar NS200' };   // Brazil, from model year 2026
 const BAJAJ_BR_ANY: Dict = { C41: 'Pulsar N150' };
 const BAJAJ_IN: Dict = { B54: 'Pulsar N160', B97: 'Pulsar N250' };
 const BAJAJ_BY_DAFRA: Dict = { '2A1': 'Dominar 160', '2B1': 'Dominar 200', '3B1': 'Dominar 400' };
@@ -1034,7 +1034,7 @@ function motoDetails(vin: string): Row[] | null {
     const late = years.some(v => v >= 2026 && v <= to);
     model = { ...BAJAJ_COMMON, ...BAJAJ_BR_ANY, ...(late ? BAJAJ_BR_2026 : {}) }[code3];
   } else {
-    model = BAJAJ_BY_DAFRA[code3];   // 95V: Dafra собирает и свои модели, и Bajaj
+    model = BAJAJ_BY_DAFRA[code3];   // 95V: Dafra builds both its own models and Bajaj
     if (!model && DAFRA_MODELS[code2]) { model = DAFRA_MODELS[code2]; label = 'Модель (4–5-й символы)'; brand = 'Dafra'; }
   }
   const plant = wmi === 'MD2' ? BAJAJ_IN_PLANT[vin[10]] : vin[10] === 'M' ? 'Манаус, Бразилия' : undefined;
@@ -1046,8 +1046,8 @@ function motoDetails(vin: string): Row[] | null {
   ];
 }
 
-// ---- Caterham (SDK, Великобритания) и марки Мьянмы (MS0, MS1). Источник: Wikibooks, CC BY-SA 4.0 ----
-// Страницы «Caterham/VIN Codes» (ревизия 4602150), «KIA MYANMAR/VIN Codes» (4634594), «SUPER SEVEN STARS … /VIN Codes» (4497010, 4497025)
+// ---- Caterham (SDK, United Kingdom) and the Myanmar makes (MS0, MS1). Source: Wikibooks, CC BY-SA 4.0 ----
+// Pages "Caterham/VIN Codes" (revision 4602150), "KIA MYANMAR/VIN Codes" (4634594), "SUPER SEVEN STARS … /VIN Codes" (4497010, 4497025)
 const CAT_STEER: Dict = { L: 'левый руль', R: 'правый руль' };
 const CAT_REAR: Dict = { C: 'неразрезной мост (Classic)', D: 'De Dion', L: 'удлинённое шасси (Long cockpit)', W: 'на поперечных рычагах' };
 const CAT_STATE: Dict = { C: 'CKD (полная разборка, не кит-кар)', F: 'собран на заводе, одобрение типа малой серии', K: 'кит-кар (собран владельцем)', S: 'собран на заводе', U: 'полностью собран' };
@@ -1113,7 +1113,7 @@ function myanmarDetails(vin: string): Row[] | null {
   }
   if (wmi !== 'MS0') return null;
   if (vin[3] === 'D' && /[A-G]/.test(vin[4]) && /[12]/.test(vin[5])) {
-    // формат Super Seven Stars Motors Industry: 4-й символ — марка (D = Kia)
+    // Super Seven Stars Motors Industry format: character 4 is the make (D = Kia)
     const SSS_BODY: Dict = { A: 'седан, 5 дверей, 4×2', B: 'хэтчбек/универсал, 5 дверей, 4×2', C: 'седан, 4 двери, 4×2', D: 'хэтчбек/универсал, 5 дверей, 4×4', E: 'хэтчбек, 4 двери, 4×2', F: 'седан, 2 двери, 4×2', G: 'хэтчбек, 3 двери, 4×2' };
     const SSS_ENG: Dict = { 1: 'бензин 1.5–2.0 л (без 2.0)', 2: 'бензин до 1.5 л', 4: 'бензин 2.0–2.5 л (без 2.5)' };
     return [
@@ -1140,12 +1140,12 @@ function myanmarDetails(vin: string): Row[] | null {
   return rows;
 }
 
-// ---- Заводы бывшего СССР: индекс модели в 4–9-м символах (ВАЗ-21099 → XTA210990…) ----
-// Индексы по отраслевой нормали ОН 025270-66: 1-я цифра — класс, 2-я — тип машины, 3–4-я — номер модели, 5-я — модификация,
-// 6-я — исполнение. Тип по 2-й цифре — по статье «Системы индексации автотранспорта в СССР и России» (русская Википедия);
-// классы по 1-й цифре в этой статье расходятся с её же примерами (ВАЗ-2101 с мотором 1,2 л попал бы не в свой класс), поэтому не выводятся.
-// модели — по названиям статей о моделях. То, что 4–9-й символы VIN у ВАЗ — это модель с модификацией, сказано в заводском
-// руководстве (пример XTA211440…); у других заводов так же устроены известные номера, но документа под рукой нет.
+// ---- Former USSR plants: model index in characters 4–9 (VAZ-21099 → XTA210990…) ----
+// Indices follow the industry standard ON 025270-66: 1st digit — class, 2nd — vehicle type, 3rd–4th — model number, 5th — modification,
+// 6th — version. The type by the 2nd digit follows the article "Системы индексации автотранспорта в СССР и России" (Russian Wikipedia);
+// the classes by the 1st digit in that article contradict its own examples (VAZ-2101 with a 1.2 l engine would land in the wrong class), so they are not shown.
+// models come from the titles of model articles. That VAZ characters 4–9 are the model with its modification is stated in the factory
+// manual (example XTA211440…); other plants' known numbers work the same way, but there is no document at hand.
 const IDX_TYPE: Dict = { 1: 'легковой автомобиль', 2: 'автобус', 3: 'грузовой автомобиль', 4: 'тягач', 5: 'самосвал', 6: 'автоцистерна', 7: 'фургон', 8: 'специальный автомобиль' };
 function ussrDetails(vin: string): Row[] | null {
   const brands = USSR_BRAND[vin.slice(0, 3)];
@@ -1171,7 +1171,7 @@ function ussrDetails(vin: string): Row[] | null {
 }
 
 type DetailsFn = (vin: string) => Row[] | null;
-/** Цепочка дешифраторов по марке; порядок важен: срабатывает первый, вернувший строки */
+/** Chain of per-make decoders; order matters: the first one that returns rows wins */
 function detailsChain(): [DetailsFn, string][] {
   const d = MP && MP.details;
   const opt = (fn: DetailsFn | undefined, label: string): [DetailsFn, string][] => (fn ? [[fn, label]] : []);
@@ -1181,7 +1181,7 @@ function detailsChain(): [DetailsFn, string][] {
     [motoDetails, 'vininfo (мотоциклы)'], [caterhamDetails, 'Wikibooks'], [myanmarDetails, 'Wikibooks'], [ussrDetails, 'русская Википедия']];
 }
 
-/** Полная ISO-расшифровка (а не ошибка, частичный, старый или JDM-номер) */
+/** A full ISO decoding (not an error, a partial, an old or a JDM number) */
 export const isIso = (d: LocalDecode): d is IsoDecode => !d.partial && !d.jdm && !d.legacy && !!d.check;
 
 export function decodeLocal(raw: unknown): LocalDecode {
@@ -1203,7 +1203,7 @@ export function decodeLocal(raw: unknown): LocalDecode {
   const asm = assemblerOf(wmi, vin.slice(11, 14));
   const spec = asm.key ? DETAILS[asm.key] : undefined;
   let maker = asm.maker, makerSrc = asm.src;
-  if (!maker) {   // нет в локальных таблицах: производитель из базы NHTSA, если она загружена
+  if (!maker) {   // not in the local tables: the manufacturer from the NHTSA database, if it is loaded
     const wi = wmiInfo(wmiKey(vin)), LKP = nhtsaLookups();
     if (wi && LKP && LKP.mfr[wi[0]]) { maker = LKP.mfr[wi[0]]; makerSrc = 'база NHTSA (таблица WMI)'; }
   }

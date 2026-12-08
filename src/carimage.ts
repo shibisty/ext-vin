@@ -1,12 +1,12 @@
-// Фото автомобиля: заглавная картинка статьи Wikipedia (REST summary) + авторство и лицензия из Wikimedia Commons.
-// Наружу уходят только марка, модель и год; сам VIN в запросах не участвует.
+// Car photo: the lead image of the Wikipedia article (REST summary) + author and licence from Wikimedia Commons.
+// Only make, model and year leave the extension; the VIN itself is never part of a request.
 const WIKI = 'https://en.wikipedia.org';
 const COMMONS = 'https://commons.wikimedia.org';
 const CAR_WORDS = /\b(cars?|automobiles?|vehicles?|suvs?|crossovers?|trucks?|pickups?|vans?|minivans?|hatchbacks?|sedans?|coupes?|coupés?|wagons?|motorcycles?|roadsters?|convertibles?)\b/i;
 const FREE_BAD = /fair use|non-free|nonfree|all rights reserved/i;
 const TTL_HIT = 30 * 86400e3, TTL_MISS = 3 * 86400e3;
 
-// Ответы API: описаны только используемые поля
+// API responses: only the fields in use are described
 interface WikiSummary {
   type?: string;
   title?: string;
@@ -27,7 +27,7 @@ export interface CarImage extends Attribution {
   src: string;
   article: string | null;
   title: string | undefined;
-  /** фото конкретного поколения (по году) или модели в целом */
+  /** photo of the exact generation (by year) or of the model in general */
   scope: 'generation' | 'model';
 }
 
@@ -46,23 +46,23 @@ export const stripHtml = (h: unknown): string => {
   return s.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 };
 
-// --- кэш в localStorage (если доступен)
+// --- cache in localStorage (when available)
 const store = (): Storage | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
-/** undefined — в кэше нет; null — уже искали и не нашли */
+/** undefined — not cached; null — already looked up and not found */
 function cacheGet(key: string): CarImage | null | undefined {
   const s = store(); if (!s) return undefined;
   try {
     const v = JSON.parse(s.getItem('img:' + key) || 'null') as { ts: number; hit: boolean; data: CarImage | null } | null;
     if (v && Date.now() - v.ts < (v.hit ? TTL_HIT : TTL_MISS)) return v.hit ? v.data : null;
-  } catch { /* битая запись */ }
+  } catch { /* broken entry */ }
   return undefined;
 }
 function cacheSet(key: string, data: CarImage | null): void {
   const s = store(); if (!s) return;
-  try { s.setItem('img:' + key, JSON.stringify({ ts: Date.now(), hit: !!data, data })); } catch { /* переполнение */ }
+  try { s.setItem('img:' + key, JSON.stringify({ ts: Date.now(), hit: !!data, data })); } catch { /* storage full */ }
 }
 
-// Имя файла Commons из адреса картинки: у файлов локальной Wikipedia (часто несвободных) пути другие
+// Commons file name from the image address: files of the local Wikipedia (often non-free) have other paths
 export function commonsFileName(src: string | null | undefined): string | null {
   const m = /\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^\/?#]+)/.exec(src || '');
   return m ? decodeURIComponent(m[1]) : null;
@@ -90,7 +90,7 @@ async function summaryOf(title: string): Promise<WikiSummary | null> {
 }
 async function imageFromSummary(sum: WikiSummary | null): Promise<Omit<CarImage, 'scope'> | null> {
   if (!sum || sum.type === 'disambiguation' || !sum.thumbnail) return null;
-  if (!CAR_WORDS.test(`${sum.description || ''} ${(sum.extract || '').slice(0, 300)}`)) return null;   // не автомобильная статья
+  if (!CAR_WORDS.test(`${sum.description || ''} ${(sum.extract || '').slice(0, 300)}`)) return null;   // not a car article
   const file = commonsFileName((sum.originalimage && sum.originalimage.source) || sum.thumbnail.source);
   if (!file) return null;
   const meta = await attribution(file);
@@ -98,7 +98,7 @@ async function imageFromSummary(sum: WikiSummary | null): Promise<Omit<CarImage,
   return { src: sum.thumbnail.source, article: sum.content_urls && sum.content_urls.desktop ? sum.content_urls.desktop.page : null, title: sum.title, ...meta };
 }
 
-// Годы выпуска из вступления статьи: «2002–2007», «from 2002 to 2007», «since 2012»
+// Production years from the article lead: "2002–2007", "from 2002 to 2007", "since 2012"
 export function yearSpan(text: string | null | undefined): [number, number] | null {
   const t = String(text || '').slice(0, 400);
   const a = /\b(19[5-9]\d|20[0-4]\d)\s*(?:[–—-]|to|until|through)\s*(19[5-9]\d|20[0-4]\d|present)\b/i.exec(t);
@@ -143,7 +143,7 @@ export async function findCarImage({ make, model, year }: CarQuery): Promise<Car
   return res;
 }
 
-// Силуэт по типу кузова: запасной вариант, когда фото нет или нет сети
+// Silhouette by body type: the fallback when there is no photo or no network
 const SIL = {
   sedan: 'M8 38c0-5 3-7 8-8l12-9c4-3 9-4 17-4h24c9 0 14 2 19 6l9 6c8 1 12 3 12 9v4H8z',
   hatch: 'M8 38c0-5 3-7 8-8l10-10c3-3 7-4 13-4h38c7 0 11 2 15 6l8 8c8 1 12 3 12 8v4H8z',

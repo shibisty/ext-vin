@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "مفكك VIN"
+  },
+  "appShortName": {
+    "message": "مفكك VIN"
+  },
+  "appDesc": {
+    "message": "فك رموز VIN دون اتصال: جداول محلية، نسخة دون اتصال من قاعدة بيانات NHTSA vPIC، حملات الاستدعاء، مولّد أرقام VIN ولعبة."
+  }
+}

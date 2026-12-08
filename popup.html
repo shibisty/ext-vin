@@ -3,21 +3,23 @@
 <head>
   <meta charset="utf-8">
   <title>VIN-декодер</title>
-  <!-- до отрисовки, обычным скриптом: собирается из src/theme-init.ts отдельной точкой входа (см. vite.config.ts) -->
+  <!-- before first paint, as a classic script: built from src/theme-init.ts as a separate entry (see vite.config.ts) -->
   <script src="./theme-init.js" vite-ignore></script>
 </head>
 <body>
   <header class="top">
     <h1 data-i18n>VIN-декодер</h1>
     <div class="top-btns">
-      <button type="button" id="sidebarBtn" class="icon" hidden data-i18n-title title="Открыть в боковой панели">◨</button>
-      <button type="button" id="settingsBtn" class="icon" aria-expanded="false" aria-controls="settings" data-i18n-title title="Настройки">⚙</button>
+      <button type="button" id="sidebarBtn" class="icon" hidden data-i18n-title data-i18n-aria title="Открыть в боковой панели" aria-label="Открыть в боковой панели">◨</button>
+      <button type="button" id="a11yBtn" class="icon" aria-haspopup="dialog" data-i18n-title data-i18n-aria title="Доступность" aria-label="Доступность">Aa</button>
+      <button type="button" id="tourBtn" class="icon" data-i18n-title data-i18n-aria title="Тур по окну" aria-label="Тур по окну">?</button>
+      <button type="button" id="settingsBtn" class="icon" aria-expanded="false" aria-controls="settings" data-i18n-title data-i18n-aria title="Настройки" aria-label="Настройки">⚙</button>
     </div>
   </header>
   <section id="settings" hidden>
     <h2 data-i18n>Настройки</h2>
     <label class="set-row"><span data-i18n>Язык</span>
-      <select id="langSel"><option value="ru">Русский</option><option value="en">English</option></select></label>
+      <select id="langSel"><option value="auto" data-i18n>Как в браузере</option></select></label>
     <label class="set-row"><span data-i18n>Тема</span>
       <select id="themeSel"><option value="system" data-i18n>Системная</option><option value="light" data-i18n>Светлая</option><option value="dark" data-i18n>Тёмная</option></select></label>
     <label class="opt"><input type="checkbox" id="photos" checked> <span data-i18n>Показывать фото модели (запрос к Wikipedia, без VIN)</span></label>
@@ -46,6 +48,37 @@
   <section id="tab-rules" class="panel" role="tabpanel" data-panel="rules" hidden></section>
   <section id="tab-gen" class="panel" role="tabpanel" data-panel="gen" hidden></section>
   <section id="tab-game" class="panel" role="tabpanel" data-panel="game" hidden></section>
+
+  <dialog id="dlgA11y" aria-labelledby="a11yTitle">
+    <form method="dialog" class="a11y-form">
+      <h2 id="a11yTitle" data-i18n>Доступность</h2>
+      <p id="a11yIntro" class="a11y-intro" hidden data-i18n>Добро пожаловать! Настройте, как выглядит расширение: это можно поменять в любой момент кнопкой Aa вверху окна.</p>
+      <label class="set-row"><span data-i18n>Язык</span>
+        <select id="a11yLang"><option value="auto" data-i18n>Как в браузере</option></select></label>
+      <label class="set-row"><span data-i18n>Тема</span>
+        <select id="a11yTheme"><option value="system" data-i18n>Системная</option><option value="light" data-i18n>Светлая</option><option value="dark" data-i18n>Тёмная</option></select></label>
+      <fieldset class="a11y-size">
+        <legend data-i18n>Размер текста</legend>
+        <label><input type="radio" name="textSize" value="1"> <span>100 %</span></label>
+        <label><input type="radio" name="textSize" value="1.15"> <span>115 %</span></label>
+        <label><input type="radio" name="textSize" value="1.3"> <span>130 %</span></label>
+        <label><input type="radio" name="textSize" value="1.5"> <span>150 %</span></label>
+      </fieldset>
+      <label class="opt"><input type="checkbox" name="highContrast"> <span data-i18n>Высокий контраст</span></label>
+      <label class="opt"><input type="checkbox" name="reduceMotion"> <span data-i18n>Без анимации</span></label>
+      <label class="opt"><input type="checkbox" name="readableFont"> <span data-i18n>Удобочитаемый шрифт</span></label>
+      <label class="opt"><input type="checkbox" name="spacing"> <span data-i18n>Увеличенные интервалы между строками и буквами</span></label>
+      <label class="opt"><input type="checkbox" name="focusRing"> <span data-i18n>Заметная рамка фокуса</span></label>
+      <label class="opt"><input type="checkbox" name="underlineLinks"> <span data-i18n>Подчёркивать ссылки</span></label>
+      <p class="a11y-keys" data-i18n>Клавиатура: Tab переходит между элементами, стрелки ← → переключают вкладки, Esc закрывает окно настроек и тур.</p>
+      <div class="a11y-actions">
+        <button type="button" id="a11yReset" class="sec" data-i18n>Сбросить</button>
+        <button type="button" id="a11yTour" class="sec" data-i18n>Начать тур</button>
+        <button type="submit" id="a11yDone" value="done" data-i18n>Готово</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="srLive" class="sr-only" aria-live="polite"></div>
 
   <script type="module" src="/src/popup.ts"></script>
 </body>

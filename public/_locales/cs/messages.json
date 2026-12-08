@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Dekodér VIN"
+  },
+  "appShortName": {
+    "message": "Dekodér VIN"
+  },
+  "appDesc": {
+    "message": "Dekódování VIN offline: místní tabulky, offline kopie databáze NHTSA vPIC, svolávací akce, generátor VIN a hra."
+  }
+}

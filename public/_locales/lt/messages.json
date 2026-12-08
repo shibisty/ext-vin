@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN dekoderis"
+  },
+  "appShortName": {
+    "message": "VIN dekoderis"
+  },
+  "appDesc": {
+    "message": "VIN iššifravimas be ryšio: vietinės lentelės, NHTSA vPIC duomenų bazės kopija, atšaukimai, VIN generatorius ir žaidimas."
+  }
+}

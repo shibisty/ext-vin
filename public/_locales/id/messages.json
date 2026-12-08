@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Dekoder VIN"
+  },
+  "appShortName": {
+    "message": "Dekoder VIN"
+  },
+  "appDesc": {
+    "message": "Dekode VIN secara offline: tabel lokal, salinan offline basis data NHTSA vPIC, recall, generator VIN, dan sebuah permainan."
+  }
+}

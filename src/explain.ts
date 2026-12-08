@@ -4,7 +4,7 @@ import { hasMitchell } from './decode';
 import type { NhtsaResult, TraceItem } from './nhtsa';
 import type { IsoDecode, JdmDecode, LegacyDecode, PositionExplain, Row, Segment } from './types';
 
-// Правила расшифровки: подписи для подсказок при наведении (title) и данные для вкладки «Правила».
+// Decoding rules: labels for hover hints (title) and data for the Rules tab.
 
 const clip = <T extends string | null | undefined>(t: T, n = 110): T => (t && t.length > n ? t.slice(0, n - 1) + '…' : t) as T;
 const GROUP = (p: number): string => (p <= 3 ? 'WMI, код производителя' : p <= 8 ? 'VDS, описательная часть' : p === 9 ? 'контрольная цифра' : p === 10 ? 'модельный год' : p === 11 ? 'завод-сборщик' : 'серийный номер');
@@ -14,16 +14,16 @@ const RULE_YEAR_NA = 'Северная Америка: 10-й символ зад
 const RULE_YEAR_LOCAL = 'Символ даёт два года с шагом 30 лет (A = 1980 или 2010, … Y = 2000 или 2030, 1–9 = 2001–2009 или 2031–2039). Берётся самый поздний вариант не позднее текущего года + 1.';
 const RULE_CHECK = 'ISO 3779 / FMVSS 115: каждый символ заменяется числом (A=1 … Z=9), умножается на вес позиции (8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2), сумма делится на 11; остаток 10 записывается как X.';
 
-// Позиции из подписей таблиц вида «Двигатель (6–7-й символы)»
+// Positions from table labels like "Engine (characters 6–7)"
 function labelRange(label: string | undefined): [number, number] | null {
   const m = /\((\d+)(?:\s*[–-]\s*(\d+))?-?й?\s*символ/.exec(label || '');
   return m ? [+m[1], +(m[2] || m[1])] : null;
 }
 
-/** То, что explainPositions читает из расшифровки: полный VIN или частичный (у частичного часть полей отсутствует) */
+/** What explainPositions reads from a decoding: a full or a partial VIN (a partial one lacks some fields) */
 export type ExplainSource = Partial<Omit<IsoDecode, 'partial' | 'jdm' | 'legacy'>>;
 
-// Для 17-значного (и частичного) VIN: что означает каждый символ и по какому правилу
+// For a 17-character (or partial) VIN: what each character means and by which rule
 export function explainPositions(vin: string, d: ExplainSource, nh: NhtsaResult | null): PositionExplain[] {
   const out: PositionExplain[] = [];
   for (let i = 0; i < vin.length; i++) {
@@ -49,7 +49,7 @@ export function explainPositions(vin: string, d: ExplainSource, nh: NhtsaResult 
     } else if (p <= 8) {
       e.what = 'описательная часть VDS: модель, кузов, двигатель, коробка';
       e.rule = 'общего стандарта нет: схема своя у каждого производителя, значения берутся из таблиц марки и шаблонов NHTSA';
-      // шаблоны NHTSA, которые используют этот символ: сворачиваем по ключу и показываем главные элементы
+      // NHTSA patterns that use this character: folded by key, showing the main elements
       const byKey = new Map<string | null, { from: number; items: TraceItem[] }>();
       for (const t of (nh && nh.trace) || []) {
         if (!t.positions.includes(p) || t.value == null) continue;
@@ -100,7 +100,7 @@ export function positionTitles(positions: PositionExplain[]): string[] {
   return positions.map(x => [`Позиция ${x.pos} · ${x.group}`, `Символ «${x.ch}»: ${x.what}`, `Правило: ${x.rule}`, ...x.result].join('\n'));
 }
 
-// Для старых форматов, JDM и других номеров с готовой разбивкой на сегменты
+// For old formats, JDM and other numbers with a ready split into segments
 export function explainSegments(vin: string, segments: Segment[], rows: Row[] | null, format: string | null): string[] {
   const titles: string[] = [];
   for (let i = 0; i < vin.length; i++) {
@@ -119,7 +119,7 @@ export function explainSegments(vin: string, segments: Segment[], rows: Row[] | 
   return titles;
 }
 
-// Строки-правила для JDM-номера
+// Rule lines for a JDM number
 export function jdmRules(d: JdmDecode): Row[] {
   const rows: Row[] = [['Формат', 'японский номер кузова: [префикс сертификации-]код модели-серийный номер', 'не VIN; ISO 3779 к нему не применяется']];
   if (d.cert) {
@@ -136,9 +136,9 @@ export function jdmRules(d: JdmDecode): Row[] {
 }
 
 export type SourceKind = 'iso' | 'jdm' | 'legacy';
-/** Поля расшифровки, по которым перечисляются источники */
+/** Decoding fields used to list the sources */
 export type SourcesInput = ExplainSource & Partial<Pick<LegacyDecode, 'format'>>;
-// Откуда взяты данные в этой расшифровке
+// Where the data in this decoding comes from
 export function sourcesOf(d: SourcesInput, nh: NhtsaResult | null | undefined, kind: SourceKind | string): string[] {
   const out: string[] = [];
   if (kind === 'iso') {

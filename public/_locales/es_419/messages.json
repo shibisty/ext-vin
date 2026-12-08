@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Decodificador VIN"
+  },
+  "appShortName": {
+    "message": "Decodificador VIN"
+  },
+  "appDesc": {
+    "message": "Decodifica VIN sin conexión: tablas locales, copia de la base NHTSA vPIC, llamados a revisión, generador de VIN y un juego."
+  }
+}

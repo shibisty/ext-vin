@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN 解码器"
+  },
+  "appShortName": {
+    "message": "VIN 解码器"
+  },
+  "appDesc": {
+    "message": "离线解码 VIN：本地表格、NHTSA vPIC 数据库离线副本、召回信息、VIN 生成器和小游戏。"
+  }
+}

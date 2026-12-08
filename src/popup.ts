@@ -3,7 +3,10 @@ import { decodeLocal, isIso, normalize, useMitchell } from './decode';
 import { MITCHELL } from './mitchell';
 import { nhtsaDecode, isCheckException, generateVin, elementLabel, type ExtraItem, type GeneratedVin, type NhSource, type NhtsaResult } from './nhtsa';
 import { NH_GROUPS } from './data/nhtsa-elements';
-import { tr, setLang, getLang } from './i18n';
+import { tr, setLang, getLang, resolveLang, loadLang } from './i18n';
+import { LANG_LIST, isLang, isRtl, htmlLang } from './langs';
+import { applyA11y, defaultA11y, isOnboarded, loadA11y, saveA11y, setOnboarded, type A11ySettings } from './a11y';
+import { startTour, tourRunning, type TourStep } from './tour';
 import { findCarImage, silhouetteUrl } from './carimage';
 import { certConflict, certRows } from './jdm-cert';
 import { newRound, evaluate, explainHidden, cellHint, MAX_ATTEMPTS, VIN_CHARS, type Round } from './game';
@@ -11,8 +14,8 @@ import { extApi, isSidebarView, sidebarOpener } from './sidebar';
 import { explainPositions, positionTitles, explainSegments, jdmRules, sourcesOf, type ExplainSource } from './explain';
 import type { IsoDecode, JdmDecode, LegacyDecode, LocalDecode, PartialDecode, PositionExplain, Row, Segment } from './types';
 
-// Справочник Mitchell 1 — отдельный пакет: подключается, только если сборка сделана с VIN_MITCHELL=1 (см. README).
-// При __MITCHELL__ = false ветка выкидывается при сборке, а вместе с ней и неиспользуемый модуль ./mitchell.
+// The Mitchell 1 reference is a separate package: included only when the build is made with VIN_MITCHELL=1 (see README).
+// With __MITCHELL__ = false the branch is dropped at build time, and the unused ./mitchell module with it.
 if (__MITCHELL__) useMitchell(MITCHELL);
 
 declare global {
@@ -24,7 +27,7 @@ declare global {
 
 function need<T extends HTMLElement = HTMLElement>(id: string): T {
   const e = document.getElementById(id);
-  if (!e) throw new Error(`В popup.html нет элемента #${id}`);
+  if (!e) throw new Error(`popup.html has no element #${id}`);
   return e as T;
 }
 const form = need<HTMLFormElement>('form');
@@ -35,13 +38,14 @@ const panels: Record<TabName, HTMLElement> = { decode: out, recalls: need('tab-r
 
 {
   let lg: string | null = null;
-  try { lg = localStorage.getItem('lang'); } catch { /* нет хранилища */ }
-  if (!lg) lg = /^(ru|uk|be)/i.test((typeof navigator !== 'undefined' && navigator.language) || '') ? 'ru' : 'en';
-  setLang(lg);
+  try { lg = localStorage.getItem('lang'); } catch { /* no storage */ }
+  const l = resolveLang(lg, typeof navigator !== 'undefined' ? navigator.language : '');
+  await loadLang(l);
+  setLang(l);
 }
 let runId = 0;
 
-/** Результат последней расшифровки для вкладок «Правила» и «Отзывы» */
+/** Result of the last decoding for the Rules and Recalls tabs */
 type Current =
   | { kind: 'iso'; vin: string; d: IsoDecode | PartialDecode; nh: NhtsaResult | null; positions: PositionExplain[] }
   | { kind: 'jdm'; vin: string; d: JdmDecode; rows: Row[] }
@@ -91,9 +95,9 @@ function row(k: string, v: string, hint?: string | null, cls?: string | null): H
   return r;
 }
 
-// «Nissan Skyline GT-R, поколение 5»: название статьи английской Википедии обычно уже начинается с марки
+// "Nissan Skyline GT-R, generation 5": an English Wikipedia article title usually starts with the make already
 export function jdmModelText(w: { brand: string; model: string; gen: number }): string {
-  // японское название (у статьи нет английской версии) — в скобках после марки
+  // a Japanese name (the article has no English version) goes in brackets after the make
   const name = /[\u3040-\u30ff\u4e00-\u9fff]/.test(w.model) ? `${w.brand} (${w.model})` : w.model.startsWith(w.brand) ? w.model : `${w.brand} ${w.model}`;
   return w.gen ? `${name}, поколение ${w.gen}` : name;
 }
@@ -192,7 +196,7 @@ async function getJson<T>(url: string, ms = 8000): Promise<T> {
   } finally { clearTimeout(t); }
 }
 
-// Раздел NHTSA: данные берутся из локальной копии базы vPIC (папка nhtsa/), сеть не нужна
+// NHTSA section: data comes from the local copy of the vPIC database (nhtsa/ folder), no network needed
 function nhtsaSection(nh: NhtsaResult | null, d: ExplainSource | null): HTMLElement {
   const s = el('section');
   const h = el('h2', null, 'NHTSA vPIC ');
@@ -220,7 +224,7 @@ function nhtsaSection(nh: NhtsaResult | null, d: ExplainSource | null): HTMLElem
   add('Производитель (WMI)', nh.mfr, d && d.maker && nh.mfr && !nh.mfr.toLowerCase().includes(String(d.maker).toLowerCase().split(' ')[0]) ? `локальная таблица называет: ${d.maker}` : null);
   add('Тип ТС', nh.vtype); add('Страна по WMI', nh.wmiCountry); add('Рынок назначения', nh.dest);
   if (dl.children.length) s.append(dl);
-  // основные поля, взятые не из символов VIN: Vehicle Specs (по модели и году), формула или значение по умолчанию
+  // main fields not taken from the VIN characters: Vehicle Specs (by model and year), a formula or a default
   const bySrc = (src: NhSource) => (nh.filled || []).filter(f => f.src === src).map(f => elementLabel(f.el));
   const fromSpec = bySrc('spec'), fromDefault = bySrc('default');
   if (fromSpec.length) s.append(el('p', 'note', `Не по символам VIN, а по данным Vehicle Specs для модели и года: ${fromSpec.join(', ')}.`));
@@ -236,7 +240,7 @@ function nhtsaSection(nh: NhtsaResult | null, d: ExplainSource | null): HTMLElem
   return s;
 }
 
-// Откуда взято значение дополнительного элемента
+// Where the value of an extra element comes from
 function extraHint(x: ExtraItem): string | null {
   const pos = x.positions.length ? x.positions.join(', ') : '';
   switch (x.src) {
@@ -247,7 +251,7 @@ function extraHint(x: ExtraItem): string | null {
     default: return pos ? `позиции VIN: ${pos}` : null;
   }
 }
-// Дополнительные элементы vPIC (оснащение, размеры, прицеп, автобус, мотоцикл, батарея) по группам; блок свёрнут
+// Extra vPIC elements (equipment, dimensions, trailer, bus, motorcycle, battery) by group; the block is collapsed
 function extraBlock(extra: ExtraItem[]): HTMLDetailsElement {
   const box = el('details', 'nh-extra');
   const sm = el('summary', null, 'Оснащение и характеристики');
@@ -282,18 +286,18 @@ function partialSection(d: PartialDecode): HTMLElement {
 }
 
 
-// ---------- фото модели ----------
+// ---------- model photo ----------
 const photosOn = (): boolean => { try { return localStorage.getItem('photos') !== 'off'; } catch { return true; } };
 const photosBox = document.getElementById('photos') as HTMLInputElement | null;
 if (photosBox) {
   photosBox.checked = photosOn();
-  photosBox.addEventListener('change', () => { try { localStorage.setItem('photos', photosBox.checked ? 'on' : 'off'); } catch { /* хранилище недоступно */ } });
+  photosBox.addEventListener('change', () => { try { localStorage.setItem('photos', photosBox.checked ? 'on' : 'off'); } catch { /* storage unavailable */ } });
 }
 function link(text: string, href: string): HTMLAnchorElement { const a = el('a', null, text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
 
-/** Машина для фото: марка, модель, год и (необязательно) кузов для силуэта */
+/** Car for the photo: make, model, year and (optionally) body for the silhouette */
 interface CarRef { make?: string | null; model?: string | null; year?: number | null; body?: string | null }
-// марка и модель для фото, если базы NHTSA нет: только там, где модель определена однозначно (таблицы vininfo)
+// make and model for the photo when there is no NHTSA database: only where the model is unambiguous (vininfo tables)
 function localCar(d: IsoDecode): CarRef | null {
   if (d.brandSource !== 'vininfo' || !d.brandDetails) return null;
   const r = d.brandDetails.find(x => x[0] === 'Модель');
@@ -336,7 +340,7 @@ async function run(manual = false): Promise<void> {
   if (d.partial) {
     if (!manual) return;
     let nhp: NhtsaResult | null = null;
-    try { nhp = await nhtsaDecode(vin.padEnd(17, '*')); } catch { /* база недоступна */ }
+    try { nhp = await nhtsaDecode(vin.padEnd(17, '*')); } catch { /* database unavailable */ }
     if (id !== runId) return;
     const positions = explainPositions(vin, d, nhp);
     out.append(...renderVin(vin, d, [['wmi', 0, 3, 'производитель'], ['vds', 3, 17, 'остальные позиции']], positionTitles(positions)), partialSection(d), nhtsaSection(nhp, d));
@@ -362,13 +366,13 @@ async function run(manual = false): Promise<void> {
     current = { kind: 'legacy', vin: d.vin, d, rows: d.rows };
     return;
   }
-  if (!isIso(d)) return;   // сюда не попадаем: без ошибок остаётся только полная ISO-расшифровка
+  if (!isIso(d)) return;   // never here: without errors only a full ISO decoding remains
   let nh: NhtsaResult | null = null;
-  try { nh = await nhtsaDecode(vin); } catch { /* база недоступна: останется локальная расшифровка */ }
+  try { nh = await nhtsaDecode(vin); } catch { /* database unavailable: the local decoding stays */ }
   if (id !== runId) return;
-  // для североамериканских кодов год по правилам NHTSA надёжнее локального расчёта
+  // for North American codes the year by the NHTSA rules is more reliable than the local calculation
   d.localYear = d.year ? d.year.value : null;
-  if (d.check && !d.check.ok) { try { d.checkException = await isCheckException(vin); } catch { /* список недоступен */ } }
+  if (d.check && !d.check.ok) { try { d.checkException = await isCheckException(vin); } catch { /* list unavailable */ } }
   if (nh && nh.year && /^[1-5]/.test(vin)) d.year = { value: nh.year, alt: null, src: 'NHTSA' };
   const positions = explainPositions(vin, d, nh);
   const photo = photoBox(nh || localCar(d));
@@ -378,21 +382,32 @@ async function run(manual = false): Promise<void> {
   current = { kind: 'iso', vin, d, nh, positions };
 }
 
-// ---------- вкладки ----------
+// ---------- tabs ----------
 let currentTab: TabName = 'decode';
 const isTab = (s: string | undefined): s is TabName => !!s && s in panels;
 function setTab(name: TabName): void {
   currentTab = name;
-  for (const b of document.querySelectorAll<HTMLElement>('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  for (const b of document.querySelectorAll<HTMLElement>('.tab')) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); b.tabIndex = b.dataset.tab === name ? 0 : -1; }
   for (const [k, p] of Object.entries(panels)) if (p) p.hidden = k !== name;
   if (name === 'rules') renderRules();
   if (name === 'recalls') openRecalls();
   if (name === 'gen') openGen();
   if (name === 'game') openGame();
 }
-for (const b of document.querySelectorAll<HTMLElement>('.tab')) b.addEventListener('click', () => { if (isTab(b.dataset.tab)) setTab(b.dataset.tab); });
+const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
+for (const b of tabButtons) b.addEventListener('click', () => { if (isTab(b.dataset.tab)) setTab(b.dataset.tab); });
+// WAI-ARIA tabs: ← → Home End move between tabs; only the selected tab is in the Tab order
+for (const b of tabButtons) b.addEventListener('keydown', e => {
+  const i = tabButtons.indexOf(b);
+  const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabButtons.length - 1 : null;
+  if (j === null) return;
+  e.preventDefault();
+  const t = tabButtons[(j + tabButtons.length) % tabButtons.length];
+  if (isTab(t.dataset.tab)) setTab(t.dataset.tab);
+  t.focus();
+});
 
-// ---------- вкладка «Правила» ----------
+// ---------- Rules tab ----------
 function renderRules(): void {
   const box = panels.rules;
   box.replaceChildren(); box.className = 'panel rules';
@@ -439,8 +454,8 @@ function renderRules(): void {
   const ul = el('ul', 'sources'); sourcesOf(d, c.kind === 'iso' ? c.nh : undefined, c.kind).forEach(x => ul.append(el('li', null, x))); box.append(ul);
 }
 
-// ---------- вкладка «Отзывы» ----------
-/** Запись API api.nhtsa.gov/recalls (используемые поля) */
+// ---------- Recalls tab ----------
+/** api.nhtsa.gov/recalls API record (the fields in use) */
 interface Recall {
   NHTSACampaignNumber?: string; Component?: string; Manufacturer?: string; ReportReceivedDate?: string;
   Summary?: string; Consequence?: string; Remedy?: string; Notes?: string;
@@ -506,17 +521,17 @@ async function searchRecalls(): Promise<void> {
   }
 }
 
-// ---------- вкладка «Игра: угадай VIN» ----------
+// ---------- "Guess the VIN" game tab ----------
 interface GameState {
   built: boolean; busy: boolean; round: Round | null; status: 'play' | 'won' | 'lost'; attemptsLeft: number;
   values: Record<number, string>; locked: Record<number, boolean>; wrong: Record<number, boolean>;
   history: string[]; msg: string; region: string; inputs: Record<number, HTMLInputElement>;
 }
 const gm: GameState = { built: false, busy: false, round: null, status: 'play', attemptsLeft: MAX_ATTEMPTS, values: {}, locked: {}, wrong: {}, history: [], msg: '', region: 'any', inputs: {} };
-if (typeof globalThis.__VIN_TEST__ !== 'undefined') globalThis.__vinGame = gm;   // только для автотестов
+if (typeof globalThis.__VIN_TEST__ !== 'undefined') globalThis.__vinGame = gm;   // for automated tests only
 interface Stats { played: number; won: number; streak: number; best: number }
 const loadStats = (): Stats => { try { return { played: 0, won: 0, streak: 0, best: 0, ...JSON.parse(localStorage.getItem('game') || '{}') }; } catch { return { played: 0, won: 0, streak: 0, best: 0 }; } };
-const saveStats = (st: Stats): void => { try { localStorage.setItem('game', JSON.stringify(st)); } catch { /* хранилище недоступно */ } };
+const saveStats = (st: Stats): void => { try { localStorage.setItem('game', JSON.stringify(st)); } catch { /* storage unavailable */ } };
 const segClass = (i: number): string => SEGMENTS.find(s => i >= s[1] && i < s[2])![0];
 
 function openGame(): void {
@@ -611,7 +626,7 @@ function finish(won: boolean): void {
   renderGame();
 }
 
-// ---------- вкладка «Генератор» ----------
+// ---------- Generator tab ----------
 interface GenUi { region: HTMLSelectElement; card: HTMLDivElement; histBox: HTMLUListElement }
 const gen: { built: boolean; ui: GenUi | null; history: GeneratedVin[]; busy: boolean } = { built: false, ui: null, history: [], busy: false };
 function renderHistory(): void {
@@ -637,7 +652,7 @@ function openGen(): void {
   if (gen.history.length) { showGen(gen.history[0]); renderHistory(); } else generate();
 }
 async function copyText(t: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(t); return true; } catch { /* запасной путь */ }
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* fallback */ }
   try { const ta = document.createElement('textarea'); ta.value = t; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; }
 }
 function showGen(r: GeneratedVin): void {
@@ -675,15 +690,29 @@ async function generate(): Promise<void> {
 }
 
 
-// ---------- настройки: язык и тема ----------
+// ---------- settings: language and theme ----------
 const root = document.documentElement;
-const save = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* хранилище недоступно */ } };
+const save = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 const load = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const settingsBtn = document.getElementById('settingsBtn'), settingsBox = document.getElementById('settings');
 const langSel = document.getElementById('langSel') as HTMLSelectElement | null, themeSel = document.getElementById('themeSel') as HTMLSelectElement | null;
 
+/** Fills a language menu: "Same as browser" (already in the markup) and every UI language by its own name */
+function fillLangMenu(sel: HTMLSelectElement | null): void {
+  if (!sel) return;
+  for (const o of [...sel.options]) if (o.value !== 'auto') o.remove();
+  const coll = new Intl.Collator('en');
+  for (const l of [...LANG_LIST].sort((a, b) => coll.compare(a.name, b.name))) {
+    const o = document.createElement('option');
+    o.value = l.code; o.textContent = l.name; o.lang = htmlLang(l.code);
+    sel.append(o);
+  }
+}
 function applyStatic(): void {
-  root.lang = getLang();
+  const l = getLang();
+  root.lang = htmlLang(l);
+  root.dir = isRtl(l) ? 'rtl' : 'ltr';
+  for (const n of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) { if (n.dataset.ruAria === undefined) n.dataset.ruAria = n.getAttribute('aria-label') || ''; n.setAttribute('aria-label', tr(n.dataset.ruAria)); }
   for (const n of document.querySelectorAll<HTMLElement>('[data-i18n]')) { if (n.dataset.ru === undefined) n.dataset.ru = n.textContent || ''; n.textContent = tr(n.dataset.ru); }
   for (const n of document.querySelectorAll<HTMLInputElement>('[data-i18n-ph]')) { if (n.dataset.ruPh === undefined) n.dataset.ruPh = n.placeholder; n.placeholder = tr(n.dataset.ruPh); }
   for (const n of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) { if (n.dataset.ruTitle === undefined) n.dataset.ruTitle = n.title; n.title = tr(n.dataset.ruTitle); }
@@ -693,10 +722,12 @@ function applyTheme(): void {
   if (th === 'light' || th === 'dark') root.dataset.theme = th; else delete root.dataset.theme;
 }
 async function changeLang(l: string): Promise<void> {
+  await loadLang(l);
   setLang(l); applyStatic();
   rf.built = false; rf.ui = null; rf.vin = null; rf.queried = null; panels.recalls.replaceChildren();
   gen.built = false; gen.ui = null; panels.gen.replaceChildren();
   gm.built = false; panels.game.replaceChildren();
+  panels.rules.replaceChildren();                      // rebuilt in the new language when the tab is opened
   const prev = currentTab;
   if (input.value.trim()) { await run(true); if (prev !== 'decode') setTab(prev); }
   else { out.replaceChildren(el('p', 'empty', 'Вставьте номер: расшифровка запустится сама, когда он станет полным. Наведите курсор на символ, чтобы увидеть правило и значение.')); setTab(prev); }
@@ -704,27 +735,131 @@ async function changeLang(l: string): Promise<void> {
 if (settingsBtn && settingsBox) {
   settingsBtn.addEventListener('click', () => { const open = settingsBox.hidden; settingsBox.hidden = !open; settingsBtn.setAttribute('aria-expanded', String(open)); });
 }
-if (langSel) { langSel.value = getLang(); langSel.addEventListener('change', () => { save('lang', langSel.value); changeLang(langSel.value); }); }
+const langChoice = (): string => { const v = load('lang'); return isLang(v) ? v : 'auto'; };
+/** Save the language choice ('auto' = follow the browser) and re-render */
+function chooseLang(v: string): void {
+  if (v === 'auto') { try { localStorage.removeItem('lang'); } catch { /* no storage */ } } else save('lang', v);
+  for (const sel of [langSel, a11yLang]) if (sel) sel.value = v;
+  void changeLang(resolveLang(v === 'auto' ? null : v, navigator.language));
+}
+const a11yLang = document.getElementById('a11yLang') as HTMLSelectElement | null;
+fillLangMenu(langSel); fillLangMenu(a11yLang);
+if (langSel) { langSel.value = langChoice(); langSel.addEventListener('change', () => chooseLang(langSel.value)); }
 if (themeSel) { const th = load('theme'); themeSel.value = th === 'light' || th === 'dark' ? th : 'system'; themeSel.addEventListener('change', () => { save('theme', themeSel.value); applyTheme(); }); }
 
 applyStatic(); applyTheme();
 
-// ---------- боковая панель ----------
-// В попапе — кнопка «Открыть в боковой панели» (Chrome: sidePanel, Firefox: sidebarAction). В самой панели кнопки нет,
-// а смена языка или темы в попапе сразу применяется и здесь (событие storage приходит в другие страницы расширения).
+// ---------- accessibility, welcome and tour ----------
+let a11y: A11ySettings = loadA11y();
+applyA11y(root, a11y);
+const dlg = document.getElementById('dlgA11y') as HTMLDialogElement | null;
+const a11yForm = dlg ? dlg.querySelector('form') : null;
+const a11yIntro = document.getElementById('a11yIntro');
+const a11yTitle = document.getElementById('a11yTitle');
+const a11yTheme = document.getElementById('a11yTheme') as HTMLSelectElement | null;
+const srLive = document.getElementById('srLive');
+const CHECKS = ['highContrast', 'reduceMotion', 'readableFont', 'spacing', 'focusRing', 'underlineLinks'] as const;
+let welcome = false;
+
+/** Short message for screen readers (aria-live region) */
+function announce(msg: string): void {
+  if (!srLive) return;
+  srLive.textContent = '';
+  setTimeout(() => { srLive.textContent = tr(msg); }, 30);
+}
+function fillA11yForm(): void {
+  if (!a11yForm) return;
+  for (const r of a11yForm.querySelectorAll<HTMLInputElement>('input[name="textSize"]')) r.checked = Number(r.value) === a11y.textSize;
+  for (const k of CHECKS) { const c = a11yForm.querySelector<HTMLInputElement>(`input[name="${k}"]`); if (c) c.checked = a11y[k]; }
+  if (a11yLang) a11yLang.value = langChoice();
+  if (a11yTheme && themeSel) a11yTheme.value = themeSel.value;
+}
+/** Every change in the dialog applies at once */
+function readA11yForm(): void {
+  if (!a11yForm) return;
+  const size = a11yForm.querySelector<HTMLInputElement>('input[name="textSize"]:checked');
+  const next: A11ySettings = { ...a11y, textSize: size ? Number(size.value) : a11y.textSize };
+  for (const k of CHECKS) { const c = a11yForm.querySelector<HTMLInputElement>(`input[name="${k}"]`); if (c) next[k] = c.checked; }
+  a11y = next;
+  saveA11y(a11y);
+  applyA11y(root, a11y);
+}
+function openA11y(asWelcome = false): void {
+  if (!dlg) return;
+  welcome = asWelcome;
+  if (a11yIntro) a11yIntro.hidden = !asWelcome;
+  if (a11yTitle) { a11yTitle.dataset.ru = asWelcome ? 'Добро пожаловать в VIN-декодер' : 'Доступность'; a11yTitle.textContent = tr(a11yTitle.dataset.ru); }
+  const tourB = document.getElementById('a11yTour'), doneB = document.getElementById('a11yDone');
+  if (tourB) { tourB.dataset.ru = asWelcome ? 'Тур по окну' : 'Начать тур'; tourB.textContent = tr(tourB.dataset.ru); }
+  if (doneB) { doneB.dataset.ru = asWelcome ? 'Пропустить тур' : 'Готово'; doneB.textContent = tr(doneB.dataset.ru); }
+  fillA11yForm();
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function closeA11y(): void {
+  if (!dlg) return;
+  if (typeof dlg.close === 'function' && dlg.open) dlg.close(); else dlg.removeAttribute('open');
+}
+if (a11yForm) {
+  a11yForm.addEventListener('change', e => {
+    const t = e.target as HTMLElement;
+    if (t === a11yLang && a11yLang) chooseLang(a11yLang.value);
+    else if (t === a11yTheme && a11yTheme && themeSel) { themeSel.value = a11yTheme.value; save('theme', themeSel.value); applyTheme(); }
+    else readA11yForm();
+  });
+  document.getElementById('a11yReset')?.addEventListener('click', () => {
+    a11y = defaultA11y(); saveA11y(a11y); applyA11y(root, a11y); fillA11yForm(); announce('Настройки доступности сброшены');
+  });
+  document.getElementById('a11yTour')?.addEventListener('click', () => { closeA11y(); runTour(); });
+}
+if (dlg) dlg.addEventListener('close', () => {
+  if (welcome) { welcome = false; setOnboarded(); }
+  document.getElementById('a11yBtn')?.focus();
+});
+document.getElementById('a11yBtn')?.addEventListener('click', () => openA11y(false));
+document.getElementById('tourBtn')?.addEventListener('click', () => runTour());
+
+/** Example VIN for the tour when the field is empty (NHTSA's own sample number) */
+const TOUR_SAMPLE_VIN = '1HGCM82633A004352';
+const TOUR: TourStep[] = [
+  { target: '#vin', title: 'Номер', text: 'Вставьте VIN, номер кузова японской машины или часть VIN со звёздочками вместо неизвестных символов. Полный номер расшифровывается сам.' },
+  { target: '#form button[type="submit"]', title: 'Расшифровать', text: 'Кнопка запускает расшифровку вручную, например для неполного номера.' },
+  { target: '#out .vin', title: 'Результат', text: 'Символы номера раскрашены по частям: производитель, модель, контрольная цифра, год, завод. Наведите курсор на символ, чтобы увидеть правило. Ниже — таблица значений и данные базы NHTSA.',
+    before: async () => { setTab('decode'); if (!input.value.trim()) { input.value = TOUR_SAMPLE_VIN; await run(true); } } },
+  { target: '.tabs', title: 'Разделы', text: 'Отзывы — отзывные кампании NHTSA, Правила — что значит каждая позиция и откуда данные, Генератор — правдоподобные номера, Игра — угадайте спрятанные символы. Стрелки ← → переключают вкладки.' },
+  { target: '#settingsBtn', title: 'Настройки', text: 'Язык, тема и фото модели из Wikipedia.' },
+  { target: '#a11yBtn', title: 'Доступность', text: 'Размер текста, контраст, шрифт, интервалы, рамка фокуса и анимация.' },
+  { target: '#sidebarBtn', title: 'Боковая панель', text: 'Открывает то же окно в боковой панели браузера: оно не закрывается, пока вы работаете на странице.' },
+  { target: '#tourBtn', title: 'Тур', text: 'Этот тур можно пройти снова в любой момент.' },
+];
+function runTour(): void {
+  if (tourRunning()) return;
+  startTour(TOUR, { tr, reduceMotion: () => a11y.reduceMotion, onEnd: done => announce(done ? 'Тур завершён' : 'Тур закрыт') });
+}
+
+// Welcome: the background script opens popup.html?welcome in a tab on first install
+if (typeof location !== 'undefined' && /[?&]welcome\b/.test(location.search)) {
+  if (!isOnboarded()) openA11y(true);
+  try { history.replaceState(null, '', location.pathname); } catch { /* not allowed: keep the address */ }
+}
+
+// ---------- sidebar ----------
+// The popup has an "Open in sidebar" button (Chrome: sidePanel, Firefox: sidebarAction). The sidebar itself has none,
+// and a language or theme change in the popup applies here at once (the storage event reaches the other extension pages).
 const sidebarBtn = document.getElementById('sidebarBtn');
 if (typeof location !== 'undefined' && isSidebarView(location.pathname)) {
   window.addEventListener('storage', e => {
     if (e.key === 'theme' && themeSel) { const th = e.newValue; themeSel.value = th === 'light' || th === 'dark' ? th : 'system'; applyTheme(); }
-    if (e.key === 'lang' && langSel && e.newValue) { langSel.value = e.newValue; changeLang(e.newValue); }
+    if (e.key === 'lang' && langSel) { langSel.value = langChoice(); void changeLang(resolveLang(e.newValue, navigator.language)); }
+    if (e.key === 'a11y') { a11y = loadA11y(); applyA11y(root, a11y); }
   });
 } else if (sidebarBtn) {
   const opener = sidebarOpener(extApi());
   if (opener.available) {
     sidebarBtn.hidden = false;
     opener.prepare();
-    // open() — синхронно, прямо в обработчике клика: иначе браузер не считает это действием пользователя
-    sidebarBtn.addEventListener('click', () => { if (opener.open()) window.close(); });
+    // open() runs synchronously, right in the click handler: otherwise the browser does not count it as a user action
+    // only the popup closes itself; the welcome tab stays open
+    sidebarBtn.addEventListener('click', () => { if (opener.open() && root.dataset.view === 'popup') window.close(); });
   }
 }
 form.addEventListener('submit', e => { e.preventDefault(); run(true); });

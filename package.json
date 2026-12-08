@@ -1,9 +1,9 @@
 {
   "name": "ext-vin",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
-  "description": "VIN-декодер: браузерное расширение (Manifest V3)",
+  "description": "VIN Decoder: a browser extension for Chrome and Firefox (Manifest V3)",
   "scripts": {
     "dev": "vite build --watch --mode chrome-development",
     "dev:firefox": "vite build --watch --mode firefox-development",
@@ -13,7 +13,8 @@
     "build:mitchell": "tsc --noEmit && vite build --mode chrome-mitchell && vite build --mode firefox-mitchell",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "screenshots": "node tools/screenshots.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

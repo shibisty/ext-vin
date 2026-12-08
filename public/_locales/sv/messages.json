@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-avkodare"
+  },
+  "appShortName": {
+    "message": "VIN-avkodare"
+  },
+  "appDesc": {
+    "message": "Avkoda VIN offline: lokala tabeller, en offlinekopia av NHTSA vPIC-databasen, återkallelser, VIN-generator och ett spel."
+  }
+}

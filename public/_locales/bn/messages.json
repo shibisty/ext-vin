@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN ডিকোডার"
+  },
+  "appShortName": {
+    "message": "VIN ডিকোডার"
+  },
+  "appDesc": {
+    "message": "অফলাইনে VIN ডিকোড করুন: স্থানীয় টেবিল, NHTSA vPIC ডেটাবেসের অফলাইন কপি, রিকল, VIN জেনারেটর এবং একটি গেম।"
+  }
+}

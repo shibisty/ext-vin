@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Décodeur VIN"
+  },
+  "appShortName": {
+    "message": "Décodeur VIN"
+  },
+  "appDesc": {
+    "message": "Décodez les VIN hors ligne : tables locales, copie hors ligne de la base NHTSA vPIC, rappels, générateur de VIN et un jeu."
+  }
+}

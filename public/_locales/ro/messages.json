@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Decodor VIN"
+  },
+  "appShortName": {
+    "message": "Decodor VIN"
+  },
+  "appDesc": {
+    "message": "Decodează VIN-uri offline: tabele locale, copie offline a bazei NHTSA vPIC, rechemări în service, generator de VIN și un joc."
+  }
+}

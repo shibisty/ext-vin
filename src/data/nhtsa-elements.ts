@@ -1,8 +1,8 @@
-// Дополнительные элементы NHTSA vPIC (сверх основных полей расшифровки): русские подписи и группы.
-// Английские названия совпадают с таблицей vpic.element и идут в словарь перевода интерфейса.
+// Extra NHTSA vPIC elements (beyond the main decoded fields): Russian labels and groups.
+// The English names match the vpic.element table and go into the UI translation dictionary.
 import type { Dict } from './types';
 
-/** id элемента -> [подпись по-русски, название в vPIC] */
+/** element id -> [Russian label, name in vPIC] */
 export const NH_EXTRA_LABELS: Record<number, [string, string]> = {
   1: ['Прочее о батарее', 'Other Battery Info'],
   2: ['Тип батареи', 'Battery Type'],
@@ -102,7 +102,7 @@ export const NH_EXTRA_LABELS: Record<number, [string, string]> = {
   203: ['Контроль отрыва переднего колеса', 'Wheelie Mitigation'],
 };
 
-/** Группы элементов в порядке вывода vPIC: [группа в vPIC, подпись по-русски, по-английски] */
+/** Element groups in vPIC output order: [group in vPIC, Russian label, English label] */
 export const NH_GROUPS: [string, string, string][] = [
   ['General', 'Общее', 'General'],
   ['Exterior/Body', 'Кузов', 'Body'],
@@ -131,7 +131,7 @@ export const NH_GROUPS: [string, string, string][] = [
   ['Active Safety System/Lighting Technologies', 'Свет', 'Lighting'],
 ];
 
-/** Подписи для английского интерфейса (подстановка по русской строке) */
+/** Labels for the English UI (substituted by the Russian string) */
 export const NH_EXTRA_EN: Dict = Object.fromEntries([
   ...Object.values(NH_EXTRA_LABELS),
   ...NH_GROUPS.map(([, ru, en]) => [ru, en] as [string, string]),

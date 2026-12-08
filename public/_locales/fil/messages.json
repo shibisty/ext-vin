@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN Decoder"
+  },
+  "appShortName": {
+    "message": "VIN Decoder"
+  },
+  "appDesc": {
+    "message": "I-decode ang VIN nang offline: mga lokal na talahanayan, kopya ng NHTSA vPIC database, mga recall, VIN generator at isang laro."
+  }
+}

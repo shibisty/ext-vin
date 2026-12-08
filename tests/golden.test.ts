@@ -1,6 +1,6 @@
-// Сверка с эталоном. Эталон (fixtures/golden.json) снят с исходной JS-версии до перевода на TypeScript
-// тем же набором номеров (fixtures/vins.json + 60 сгенерированных) и тем же seed. Любое расхождение = изменение поведения.
-// Если поведение меняется намеренно: UPDATE_GOLDEN=1 npm test — фикстура перезапишется из текущего кода.
+// Comparison with the golden snapshot. The snapshot (fixtures/golden.json) was taken from the original JS version before the TypeScript port
+// with the same set of numbers (fixtures/vins.json + 60 generated) and the same seed. Any difference = a change in behaviour.
+// If the behaviour changes on purpose: UPDATE_GOLDEN=1 npm test rewrites the fixture from the current code.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { decodeLocal } from '../src/decode';
@@ -16,7 +16,7 @@ const REGIONS = ['any', 'na', 'eu', 'as'];
 
 interface Golden { date: string; records: (Record<string, unknown> | null)[]; rounds: unknown[] }
 
-// JSON-круг: undefined-поля исчезают так же, как при сохранении эталона
+// JSON round trip: undefined fields disappear the same way as when the snapshot was saved
 const plain = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 async function build(): Promise<Golden> {
@@ -51,7 +51,7 @@ async function build(): Promise<Golden> {
   } finally { restore(); }
 }
 
-describe('совпадение с исходной JS-версией', () => {
+describe('matches the original JS version', () => {
   let actual: Golden;
   let expected: Golden;
   beforeAll(async () => {
@@ -63,23 +63,23 @@ describe('совпадение с исходной JS-версией', () => {
   }, 120_000);
   afterAll(() => { vi.useRealTimers(); });
 
-  it('генератор выдаёт ту же последовательность номеров', () => {
+  it('the generator yields the same sequence of numbers', () => {
     expect(actual.records.map(r => r && r.v)).toEqual(expected.records.map(r => r && r.v));
   });
-  it('набор покрывает все виды номеров', () => {
+  it('the set covers every kind of number', () => {
     const kinds = new Set(expected.records.map(r => {
       const d = r && (r.local as { jdm?: boolean; legacy?: boolean; partial?: boolean; errors: string[] });
       return !d ? 'none' : d.jdm ? 'jdm' : d.legacy ? 'legacy' : d.partial ? 'partial' : d.errors.length ? 'error' : 'iso';
     }));
     expect([...kinds].sort()).toEqual(expect.arrayContaining(['error', 'iso', 'jdm', 'legacy', 'partial']));
   });
-  // по записи на номер: при расхождении видно, какой именно VIN разошёлся
+  // one test per number: a difference shows exactly which VIN diverged
   for (let i = 0; i < FIXED.length + 60; i++) {
-    it(`запись ${i}`, () => {
+    it(`record ${i}`, () => {
       expect(actual.records[i]).toEqual(expected.records[i]);
     });
   }
-  it('раунды игры', () => {
+  it('game rounds', () => {
     expect(actual.rounds).toEqual(expected.rounds);
   });
 });

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Сборка src/data/p356.ts — диапазоны номеров шасси Porsche 356 из официальных каталогов запчастей Porsche Classic
-(KAT071 «356/356A 1950–1959» и KAT072 «356B/356C 1960–1965», страницы V-Pages / ORDER-INFO, раздел VEHICLE IDENT.NR.).
+"""Builds src/data/p356.ts — Porsche 356 chassis number ranges from the official Porsche Classic parts catalogues
+(KAT071 "356/356A 1950–1959" and KAT072 "356B/356C 1960–1965", V-Pages / ORDER-INFO, section VEHICLE IDENT.NR.).
 
-PDF в проект не кладутся. Текст получается командой `pdftotext -layout файл.pdf файл.txt`.
-Запуск: python3 tools/build_p356.py kat071.txt kat072.txt > src/data/p356.ts
+The PDFs are not stored in the project. Get the text with `pdftotext -layout file.pdf file.txt`.
+Run: python3 tools/build_p356.py kat071.txt kat072.txt > src/data/p356.ts
 
-Берутся строки «модель, кузов, модельный год, номер>номер» из сводок до таблиц номеров двигателей. В KAT071 две сводки
-(по типам двигателей и итоговая «VEHICLE IDENT.-NOS.-SUMMARY»), они местами расходятся в годах — сохраняются обе,
-декодер показывает все совпадения. Диапазон «номер>» без конца ограничивается следующим известным началом блока.
+Taken: the "model, body, model year, number>number" lines of the summaries before the engine number tables. KAT071 has two summaries
+(by engine type and the final "VEHICLE IDENT.-NOS.-SUMMARY") that disagree on years in places: both are kept,
+the decoder shows every match. An open "number>" range ends at the next known block start.
 """
 import json
 import re
@@ -29,7 +29,7 @@ def body(s):
 def read(path):
     out, src = [], path.rsplit('/', 1)[-1][:6].upper()
     for line in open(path, encoding='utf-8', errors='replace'):
-        if 'ENGINE NO.' in line: break  # дальше — номера двигателей и коробок
+        if 'ENGINE NO.' in line: break  # what follows are engine and transmission numbers
         m = LINE.match(line)
         if not m: continue
         model, b, my, a, gt, z = m.groups()
@@ -42,7 +42,7 @@ rows = []
 for p in sys.argv[1:]:
     for r in read(p):
         if r not in rows: rows.append(r)
-# продолжения строк («05411>05600» под предыдущей строкой) pdftotext даёт отдельно — читаем их здесь
+# pdftotext gives line continuations ("05411>05600" under the previous line) separately: read them here
 for p in sys.argv[1:]:
     prev = None
     for line in open(p, encoding='utf-8', errors='replace'):
@@ -60,6 +60,6 @@ for r in rows:
         nxt = [s for s in starts if s > r[0]]
         r[1] = min(nxt[0] - 1, r[0] + 9999) if nxt else r[0] + 9999
 rows.sort(key=lambda r: (r[0], r[1], r[4], r[3]))
-print('// Диапазоны номеров шасси Porsche 356 (1950–1965) по каталогам запчастей Porsche Classic KAT071 и KAT072 (страницы V-Pages).')
-print('// Собрано tools/build_p356.py, см. NOTICE.txt. [начало, конец, модель, кузов, модельный год, каталог]')
+print('// Porsche 356 chassis number ranges (1950–1965) from the Porsche Classic parts catalogues KAT071 and KAT072 (V-Pages).')
+print('// Built by tools/build_p356.py, see NOTICE.txt. [start, end, model, body, model year, catalogue]')
 print('export const P356: [number, number, string, string, number, string][] = ' + json.dumps(rows, ensure_ascii=False, separators=(',', ':')) + ';')

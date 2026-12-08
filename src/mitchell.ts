@@ -1,6 +1,6 @@
-// Пакет справочника Mitchell 1 «2009 VIN Decoding»: все данные и дешифраторы, взятые из него (только значения кодов, см. NOTICE.txt).
-// Отдельный модуль, чтобы каждую сборку (расширение, сайт, библиотека) можно было собрать с ним или без него.
-// Подключение: import { MITCHELL } from './mitchell'; useMitchell(MITCHELL);
+// The Mitchell 1 "2009 VIN Decoding" package: all data and decoders taken from it (code values only, see NOTICE.txt).
+// A separate module, so every build (extension, website, library) can be made with or without it.
+// Enabling: import { MITCHELL } from './mitchell'; useMitchell(MITCHELL);
 import { US_LEGACY } from './data/legacy-us';
 import { US_TRUCKS } from './data/legacy-trucks';
 import { MB_TYPES, AUDI_TYPES, VOLVO_RANGES, PORSCHE, VW_BY_YEAR, VW_BY_TYPE, TOYOTA_CODES, SUBARU_RANGES, JAGUAR } from './data/euro-tables';
@@ -10,7 +10,7 @@ import type { Dict, UsLegacy } from './data/types';
 import type { LegacyDecode, MitchellPack, Row } from './types';
 import { legacyResult, NOTE_STD, ruBody, ruEngine, ruTrans, plantRow, gmPlantRow, FORD_PLANT, FORD_PLANT_OK } from './decode';
 
-// American Motors 1974–1980, 13 символов: «A9S055A100001»
+// American Motors 1974–1980, 13 characters: "A9S055A100001"
 function decodeAmcLegacy(vin: string): LegacyDecode | null {
   if (!/^A[0-9A][A-Z]\d{3}[A-Z]\d{6}$/.test(vin)) return null;
   const y = vin[1] === 'A' || vin[1] === '0' ? 1980 : +vin[1] >= 4 ? 1970 + +vin[1] : null;
@@ -32,7 +32,7 @@ function decodeAmcLegacy(vin: string): LegacyDecode | null {
      ['Серийный номер', vin.slice(7)]]);
 }
 
-// ---- Таблицы по справочнику Mitchell 1: Mercedes (тип шасси), Audi (код типа), Volvo (диапазоны номеров) ----
+// ---- Tables from the Mitchell 1 reference: Mercedes (chassis type), Audi (type code), Volvo (number ranges) ----
 function ruMb(s: string): string {
   return s.replace(/\(Turbo Diesel\)/g, '(турбодизель)').replace(/\(Diesel\)/g, '(дизель)').replace(/\bFour\b/g, '4 цил.').replace(/\bFive\b/g, '5 цил.')
     .replace(/\bSix\b/g, '6 цил.').replace(/\bCabriolet\b|\bConvertible\b/g, 'кабриолет').replace(/\bCoupe\b/g, 'купе')
@@ -77,7 +77,7 @@ function decodeVolvoNumber(vin: string): LegacyDecode | null {
   return legacyResult(vin, 'Volvo', [['serial', 0, vin.length, 'номер']], rows);
 }
 
-// Volkswagen: код типа (2 символа) + год: хвост номера шасси по справочнику Mitchell 1 (американский рынок, 1973–2002)
+// Volkswagen: type code (2 characters) + year: chassis number tail from the Mitchell 1 reference (US market, 1973–2002)
 function vwModels(key: string): string | null {
   const hit = VW_BY_YEAR[key];
   return hit ? hit.map(([m, y]) => `${m} (${y})`).join('; ') : null;
@@ -100,7 +100,7 @@ function decodeVwLegacy(vin: string): LegacyDecode | null {
      ['Модель по справочнику Mitchell 1', y, 'американский рынок 1973–2002'], ['Серийный номер', vin.slice(-6)]]);
 }
 
-// ---- Jaguar (номера шасси 1973–1999), по справочнику Mitchell 1 ----
+// ---- Jaguar (chassis numbers 1973–1999), from the Mitchell 1 reference ----
 function ruJag(s: string): string {
   return ruBody(s.replace(/(\d+) Cyl-([\d.]+) Litre/, '$1 цил., $2 л').replace(/Supercharged/, 'компрессор').replace(/w\/Active Restraint/, 'с активной системой безопасности')
     .replace(/w\/Passive Restraint/, 'с пассивной системой безопасности').replace(/Conv \(Open Car\)/, 'кабриолет').replace(/\bSeries\b/, 'серия'));
@@ -121,7 +121,7 @@ function decodeJaguarChassis(vin: string): LegacyDecode | null {
     return legacyResult(vin, 'Jaguar, номер шасси 1973–1979 (7 знаков)', [['wmi', 0, 3, 'код модели'], ['serial', 3, 7, 'номер']],
       [['Формат', 'Jaguar: серия и модель по первым трём знакам', NOTE_STD], ['Модель по справочнику Mitchell 1', v, 'американский рынок; номера в справочнике — первые номера выпуска'], ['Номер', vin.slice(3)]]);
   }
-  if (/^SAJ[A-Z0-9]{13}$/.test(vin)) {   // 16-значные номера до 1987 года
+  if (/^SAJ[A-Z0-9]{13}$/.test(vin)) {   // 16-character numbers before 1987
     const v = jagLookup(vin.slice(3, 8));
     if (!v) return null;
     return legacyResult(vin, 'Jaguar, 16-значный номер до 1987 года', [['wmi', 0, 3, 'производитель'], ['vds', 3, 8, 'модель'], ['year', 8, 9, 'год'], ['serial', 9, 16, 'остальное']],
@@ -130,7 +130,7 @@ function decodeJaguarChassis(vin: string): LegacyDecode | null {
   return null;
 }
 
-// ---- Saab: VIN 1993–2009 (YS3, YK1), по справочнику Mitchell 1 ----
+// ---- Saab: VIN 1993–2009 (YS3, YK1), from the Mitchell 1 reference ----
 type SaabScheme = 'A' | 'B' | 'C';
 const SAAB_YEAR: Dict<[number, SaabScheme]> = { P: [1993, 'A'], R: [1994, 'A'], S: [1995, 'A'], T: [1996, 'A'], V: [1997, 'A'], W: [1998, 'A'], X: [1999, 'A'], Y: [2000, 'A'],
   1: [2001, 'A'], 2: [2002, 'A'], 3: [2003, 'A'], 4: [2004, 'B'], 5: [2005, 'B'], 6: [2006, 'B'], 7: [2007, 'C'], 8: [2008, 'C'], 9: [2009, 'C'] };
@@ -171,7 +171,7 @@ function saabDetails(vin: string): Row[] | null {
     ['Завод (11-й символ)', g(T.plant, vin[10])], ['Год по 10-му символу', String(year), 'схема VIN Saab ' + (sch === 'A' ? '1993–2003' : sch === 'B' ? '2004–2006' : '2007–2009')]];
 }
 
-// ---- Chrysler Motors / Mitsubishi: Colt, Champ, Vista (1979–1994), по справочнику Mitchell 1 ----
+// ---- Chrysler Motors / Mitsubishi: Colt, Champ, Vista (1979–1994), from the Mitchell 1 reference ----
 const COLT_YEAR: Dict<number> = { B: 1981, C: 1982, D: 1983, E: 1984, F: 1985, G: 1986, H: 1987, J: 1988, K: 1989, L: 1990, M: 1991, N: 1992, P: 1993, R: 1994 };
 const COLT_PLANT: Dict = { U: 'Мидзусима', Y: 'Нагоя', Z: 'Окадзаки', A: 'Мидзусима-2', J: 'Нагоя-3', P: 'Нагоя-2', O: 'Таиланд' };
 const COLT_SERIES: Dict = { 1: 'Economy', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Premium', 6: 'Special' };
@@ -209,7 +209,7 @@ function decodeColtLegacy(vin: string): LegacyDecode | null {
      ['Модельный год', String(y)], ['Серийный номер', vin.slice(8)]]);
 }
 
-// ---- Грузовики и Jeep США 1974–1980 (Ford, Chevrolet/GMC, Dodge, Plymouth, Jeep), по справочнику Mitchell 1 ----
+// ---- US trucks and Jeep 1974–1980 (Ford, Chevrolet/GMC, Dodge, Plymouth, Jeep), from the Mitchell 1 reference ----
 function ruTruck(s: string): string {
   return ruBody(s.replace(/Conv Cab/g, 'стандартная кабина')).replace(/\bPickup\b/g, 'пикап').replace(/\bVan\b/g, 'фургон').replace(/\bWagon\b/g, 'универсал').replace(/\bCab\b/g, 'кабина')
     .replace(/\bChassis\b/g, 'шасси').replace(/\bSport Utility\b/g, 'внедорожник').replace(/\bServices?\b/g, 'серия').replace(/\bSer\b/g, 'серия')
@@ -289,7 +289,7 @@ function decodeJeepLegacy(vin: string): LegacyDecode | null {
   return legacyResult(vin, 'Jeep', [['wmi', 0, 1, 'производитель'], ['year', 1, 2, 'год'], ['vds', 2, 3, 'коробка/привод'], ['vds', 3, 5, 'серия'], ['chk', 5, vin.length - seq.length, 'кузов/масса/двигатель'], ['serial', vin.length - seq.length, vin.length, 'серийный номер']], rows);
 }
 
-// ---- Номера двигателей (Porsche, VW, Mercedes-Benz) и номера шасси Mazda 1979–1980 (пункт 2.2 плана) ----
+// ---- Engine numbers (Porsche, VW, Mercedes-Benz) and Mazda chassis numbers 1979–1980 (plan item 2.2) ----
 const ENG_HINT = 'по справочнику Mitchell 1 (американский рынок); это номер двигателя, а не VIN';
 const yrs = (a: number, b: number): string => (a === b ? String(a) : `${a}–${b}`);
 function ruLitre(s: string): string {
@@ -319,7 +319,7 @@ function vwPrefixRows(code: string): string[] {
 }
 function decodeVwEngine(v: string): LegacyDecode | null {
   let m = /^(A[EHJK])(\d{6,7})$/.exec(v);
-  if (m) {   // Beetle 1973–1980: диапазоны номеров
+  if (m) {   // Beetle 1973–1980: number ranges
     const n = +m[2];
     const hit = VW_BEETLE_ENGINES.filter(([a, b]) => a.slice(0, 2) === m![1] && n >= +a.slice(2) && n <= +b.slice(2));
     if (hit.length) return legacyResult(v, 'Volkswagen Beetle (номер двигателя)', [['wmi', 0, 2, 'серия'], ['serial', 2, v.length, 'номер']],
@@ -329,7 +329,7 @@ function decodeVwEngine(v: string): LegacyDecode | null {
   if (/^\d/.test(v) && /^\d+$/.test(v)) return null;
   for (const len of [4, 3, 2]) {
     const code = v.slice(0, len);
-    if (!/^\d{5,7}$/.test(v.slice(len))) continue;   // после кода — только цифры порядкового номера
+    if (!/^\d{5,7}$/.test(v.slice(len))) continue;   // after the code — only the digits of the sequence number
     const late = VW_ENGINE_CODES[code], early = vwPrefixRows(code);
     if (!late && !early.length) continue;
     const items: string[] = [];

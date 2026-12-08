@@ -1,4 +1,4 @@
-// Игра «Угадай VIN»: скрываются только символы, которые однозначно восстанавливаются по правилам и показанным сведениям.
+// "Guess the VIN" game: only characters that can be restored unambiguously from the rules and the shown facts are hidden.
 import { generateVin, type NhtsaResult } from './nhtsa';
 import { decodeLocal, wmiByMaker, plantTable } from './decode';
 import { explainPositions } from './explain';
@@ -20,9 +20,9 @@ export function checkSum(vin: string): { sum: number; rem: number; digit: string
   return { sum, rem, digit: rem === 10 ? 'X' : String(rem) };
 }
 
-// какие позиции можно скрыть так, чтобы ответ определялся однозначно
+// which positions can be hidden so that the answer is unambiguous
 function deducible(vin: string, d: IsoDecode): number[] {
-  const base = [10];                                         // год: символ однозначно следует из показанного года
+  const base = [10];                                         // year: the character follows unambiguously from the shown year
   const cand = d.maker ? wmiByMaker(d.maker) : [];
   if (cand.includes(vin.slice(0, 3))) for (let p = 0; p < 3; p++) if (cand.every(w => w[p] === vin[p])) base.push(p + 1);
   if (d.plantWb) {
@@ -37,7 +37,7 @@ export interface Round {
   vin: string;
   nh: NhtsaResult;
   d: IsoDecode;
-  /** скрытые позиции, 1..17 */
+  /** hidden positions, 1..17 */
   hidden: number[];
   attempts: number;
   positions: PositionExplain[];
@@ -50,11 +50,11 @@ export async function newRound({ region = 'any', hidden = 5 }: { region?: string
     if (!g) continue;
     const d = decodeLocal(g.vin);
     if (d.errors && d.errors.length) continue;
-    if (d.jdm || d.legacy || d.partial) continue;   // сгенерированный номер всегда 17-значный: сюда не попадаем
+    if (d.jdm || d.legacy || d.partial) continue;   // a generated number always has 17 characters: never here
     const base = deducible(g.vin, d as IsoDecode);
-    const extra = Math.random() < 0.5 ? 9 : 12 + Math.floor(Math.random() * 6);   // контрольная цифра или цифра серийного номера (через контрольную сумму)
+    const extra = Math.random() < 0.5 ? 9 : 12 + Math.floor(Math.random() * 6);   // the check digit or a serial number digit (through the checksum)
     if (base.length + 1 < hidden) continue;
-    const finalHidden = shuffle([...base, extra]).slice(0, hidden).sort((x, y) => x - y);   // 9 и цифра серийного номера не могут быть скрыты вместе: extra один
+    const finalHidden = shuffle([...base, extra]).slice(0, hidden).sort((x, y) => x - y);   // 9 and a serial digit cannot be hidden together: only one extra
     const nh = g.nh, iso = d as IsoDecode;
     const eng = [nh.cyl && `${nh.cyl} цил.`, nh.dispL && `${nh.dispL} л`, nh.hp && `${nh.hp} л.с.`, nh.fuel].filter(Boolean).join(', ');
     const rows = ([['Модельный год', String(nh.year)], ['Кузов', nh.body], ['Двигатель', eng], ['Привод', nh.drive], ['КПП', nh.trans],
@@ -66,14 +66,14 @@ export async function newRound({ region = 'any', hidden = 5 }: { region?: string
   return null;
 }
 
-// guess: { позиция: символ } -> { позиция: true/false }
+// guess: { position: character } -> { position: true/false }
 export function evaluate(round: Pick<Round, 'hidden' | 'vin'>, guess: Record<number, string | undefined>): Record<number, boolean> {
   const out: Record<number, boolean> = {};
   for (const p of round.hidden) out[p] = (guess[p] || '').toUpperCase() === round.vin[p - 1];
   return out;
 }
 
-// Разбор после игры: почему именно этот символ
+// After the game: why exactly this character
 export function explainHidden(round: Round): { pos: number; ch: string; text: string }[] {
   const { vin, d, nh } = round, ys = nh.year;
   return round.hidden.map(p => {
@@ -88,8 +88,8 @@ export function explainHidden(round: Round): { pos: number; ch: string; text: st
   });
 }
 
-// Подсказка для скрытой клетки: что это за позиция и какое правило, без значения
+// Hint for a hidden cell: which position it is and which rule applies, without the value
 export function cellHint(round: Pick<Round, 'positions'>, p: number): string {
-  const x = round.positions[p - 1], w = tr(x.what);   // сначала перевод, потом заглавная буква
+  const x = round.positions[p - 1], w = tr(x.what);   // translate first, then capitalise
   return `${tr('Позиция')} ${p} · ${tr(x.group)}\n${w[0].toUpperCase() + w.slice(1)}\n${tr('Правило: ')}${tr(x.rule)}`;
 }

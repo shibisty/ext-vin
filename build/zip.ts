@@ -1,5 +1,5 @@
-// Минимальный ZIP-писатель для архивов магазинов (CWS, AMO): deflate из node:zlib, пути всегда через «/»,
-// фиксированная дата у всех файлов — одинаковые входные файлы дают побайтно одинаковый архив.
+// Minimal ZIP writer for store archives (CWS, AMO): deflate from node:zlib, paths always with "/",
+// the same fixed date on every file — identical input files give a byte-identical archive.
 import { deflateRawSync } from 'node:zlib';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -24,10 +24,10 @@ export function zip(entries: ZipEntry[]): Buffer {
   const local: Buffer[] = [], central: Buffer[] = [];
   let offset = 0;
   for (const e of [...entries].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-    if (e.name.includes('\\') || e.name.startsWith('/')) throw new Error(`ZIP: недопустимый путь ${e.name}`);
+    if (e.name.includes('\\') || e.name.startsWith('/')) throw new Error(`ZIP: invalid path ${e.name}`);
     const name = Buffer.from(e.name, 'utf8');
     const packed = deflateRawSync(e.data, { level: 9 });
-    const stored = packed.length >= e.data.length;    // уже сжатое (картинки) кладём как есть
+    const stored = packed.length >= e.data.length;    // already compressed (images): store as is
     const body = stored ? Buffer.from(e.data) : packed;
     const crc = crc32(e.data);
     const head = Buffer.alloc(30);
@@ -50,7 +50,7 @@ export function zip(entries: ZipEntry[]): Buffer {
   return Buffer.concat([...local, ...central, end]);
 }
 
-/** Все файлы папки (рекурсивно) с путями относительно неё через «/» */
+/** Every file of a folder (recursively) with paths relative to it, joined with "/" */
 export function readTree(dir: string): ZipEntry[] {
   const out: ZipEntry[] = [];
   const walk = (d: string): void => {

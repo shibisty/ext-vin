@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN ડિકોડર"
+  },
+  "appShortName": {
+    "message": "VIN ડિકોડર"
+  },
+  "appDesc": {
+    "message": "ઑફલાઇન VIN ડિકોડ કરો: સ્થાનિક કોષ્ટકો, NHTSA vPIC ડેટાબેઝની ઑફલાઇન નકલ, રિકૉલ, VIN જનરેટર અને એક રમત."
+  }
+}

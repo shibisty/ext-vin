@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VINデコーダー"
+  },
+  "appShortName": {
+    "message": "VINデコーダー"
+  },
+  "appDesc": {
+    "message": "オフラインでVINを解読：ローカルの表、NHTSA vPICデータベースのオフラインコピー、リコール、VIN生成ツール、ゲーム。"
+  }
+}

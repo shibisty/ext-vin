@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN Çözücü"
+  },
+  "appShortName": {
+    "message": "VIN Çözücü"
+  },
+  "appDesc": {
+    "message": "VIN’leri çevrimdışı çözün: yerel tablolar, NHTSA vPIC veritabanının çevrimdışı kopyası, geri çağırmalar, VIN üretici ve bir oyun."
+  }
+}

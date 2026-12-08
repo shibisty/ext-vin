@@ -1,8 +1,8 @@
-// Vite-плагин сборки расширения под один браузер:
-//  * manifest.json из src/manifest.ts (Chrome или Firefox);
-//  * sidebar.html — копия popup.html для боковой панели (вид страницы выбирает theme-init.js по имени файла);
-//  * проверка, что в dist/<браузер> есть всё, на что ссылается манифест;
-//  * при обычной сборке (не --watch) — zip для магазина в dist/.
+// Vite plugin that builds the extension for one browser:
+//  * manifest.json from src/manifest.ts (Chrome or Firefox);
+//  * sidebar.html — a copy of popup.html for the sidebar (theme-init.js picks the page view by the file name);
+//  * a check that dist/<browser> has everything the manifest refers to;
+//  * on a regular build (not --watch) — the store zip in dist/.
 import type { Plugin } from 'vite';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -11,7 +11,7 @@ import { readTree, zip } from './zip.ts';
 
 export interface ExtensionOptions { target: Target; version: string; outDir: string; zipName: string }
 
-/** Файлы, на которые ссылается манифест */
+/** Files the manifest refers to */
 export function manifestFiles(m: Record<string, unknown>): string[] {
   const files: string[] = [];
   const a = m.action as { default_popup?: string } | undefined;
@@ -33,14 +33,14 @@ export function extension(o: ExtensionOptions): Plugin {
     buildStart() { watch = !!this.meta.watchMode; },
     generateBundle: { order: 'post', handler(_opts, bundle) {
       const popup = bundle['popup.html'];
-      if (!popup || popup.type !== 'asset') throw new Error('extension: в сборке нет popup.html');
+      if (!popup || popup.type !== 'asset') throw new Error('extension: popup.html is missing from the build');
       this.emitFile({ type: 'asset', fileName: 'sidebar.html', source: popup.source });
       this.emitFile({ type: 'asset', fileName: 'manifest.json', source: JSON.stringify(manifest, null, 2) + '\n' });
     } },
     writeBundle() {
-      const need = [...new Set(['manifest.json', 'theme-init.js', 'nhtsa/index.json', ...manifestFiles(manifest)])];
+      const need = [...new Set(['manifest.json', 'theme-init.js', 'background.js', 'nhtsa/index.json', '_locales/en/messages.json', ...manifestFiles(manifest)])];
       const missing = need.filter(f => !existsSync(join(o.outDir, f)));
-      if (missing.length) throw new Error(`extension: в ${o.outDir} нет файлов: ${missing.join(', ')}`);
+      if (missing.length) throw new Error(`extension: files missing in ${o.outDir}: ${missing.join(', ')}`);
       if (watch) return;
       const file = resolve(o.outDir, '..', o.zipName);
       mkdirSync(dirname(file), { recursive: true });

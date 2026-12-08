@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Сборка src/data/ussr.ts из выгрузки русской Википедии (tools/sources/ruwiki-vin-ussr-*.json).
+"""Builds src/data/ussr.ts from the Russian Wikipedia export (tools/sources/ruwiki-vin-ussr-*.json).
 
-Что берётся:
-  * статья «Идентификационный номер транспортного средства», разделы «WMI заводов бывшего СССР» и
-    «WMI мелких заводов бывшего СССР» → словарь WMI (3 символа или 6 для мелких: WMI + символы 12–14);
-  * названия статей о моделях с индексом («ВАЗ-21099», «ГАЗ-3302», …) и перенаправления → индекс модели → статья;
-  * межъязыковые ссылки на английскую Википедию → английские названия (иначе транслитерация).
+Taken:
+  * the article "Идентификационный номер транспортного средства", sections "WMI заводов бывшего СССР" and
+    "WMI мелких заводов бывшего СССР" → WMI dictionary (3 characters, or 6 for small plants: WMI + characters 12–14);
+  * titles of model articles with an index ("ВАЗ-21099", "ГАЗ-3302", …) and redirects → model index → article;
+  * interlanguage links to the English Wikipedia → English names (otherwise transliteration).
 
-Запуск: python3 tools/build_ussr.py tools/sources/ruwiki-vin-ussr-2026-11-12.json > src/data/ussr.ts
-Выход детерминирован (ключи отсортированы).
+Run: python3 tools/build_ussr.py tools/sources/ruwiki-vin-ussr-2026-11-12.json > src/data/ussr.ts
+The output is deterministic (keys are sorted).
 """
 import json
 import re
@@ -23,7 +23,7 @@ LL = d['langlinks_en']
 WL_RED = d['wmi_links']['redirects']
 WL_LL = d['wmi_links']['langlinks_en']
 
-# ---------- транслитерация (упрощённая BGN/PCGN) ----------
+# ---------- transliteration (simplified BGN/PCGN) ----------
 TR = dict(zip('абвгдезийклмнопрстуфыэ', 'abvgdeziyklmnoprstufye'))
 TR.update({'ё': 'yo', 'ж': 'zh', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '', 'ь': '', 'ю': 'yu', 'я': 'ya',
            'і': 'i', 'ї': 'yi', 'є': 'ye', 'ґ': 'g'})
@@ -60,7 +60,7 @@ def has_cyr(s: str) -> bool:
     return bool(re.search(r'[А-Яа-яЁёІіЇїЄєҐґ]', s))
 
 
-# ---------- разбор вики-разметки ----------
+# ---------- wiki markup parsing ----------
 def clean(s: str) -> str:
     s = re.sub(r'<ref[^>]*/>|<ref[^>]*>.*?</ref>', '', s, flags=re.S)
     s = re.sub(r'\{\{iw\|[^|}]*\|([^|}]*)\|[^}]*\}\}', r'\1', s)
@@ -111,20 +111,20 @@ for tbl in re.findall(r'\{\|.*?\n\|\}', sec, flags=re.S):
         country = clean(c[3]) if len(c) > 3 else ''
         if country:
             last_country = country
-        elif city in COUNTRY:          # ячейка города объединена: страна сдвинулась
+        elif city in COUNTRY:          # the city cell is merged: the country moved
             country, city = city, ''
         else:
             country = last_country or ''
         name = re.sub(r'\s*\(позднее[^)]*\)', '', name)
-        name = re.sub(r' / [^/]*\bкод\b.*$', '', name)   # примечание о прежнем коде в той же ячейке
+        name = re.sub(r' / [^/]*\bкод\b.*$', '', name)   # a note about the earlier code in the same cell
         if not name:
             continue
         place = ', '.join(x for x in (city, country) if x)
         wmi_ru[key] = f'{name} ({place})' if place else name
         wmi_link[key] = (first_link(c[1]), name, city, country)
 
-# ---------- бренды и индексы моделей ----------
-BRAND = {  # префикс в названиях статей → ключ марки
+# ---------- brands and model indices ----------
+BRAND = {  # prefix in article titles → make key
     'ВАЗ': 'ВАЗ', 'ГАЗ': 'ГАЗ', 'УАЗ': 'УАЗ', 'ЗАЗ': 'ЗАЗ', 'Москвич': 'Москвич', 'АЗЛК': 'Москвич', 'ИЖ': 'ИЖ', 'Иж': 'ИЖ',
     'ЛуАЗ': 'ЛуАЗ', 'КамАЗ': 'КамАЗ', 'МАЗ': 'МАЗ', 'ЗИЛ': 'ЗИЛ', 'ЗиЛ': 'ЗИЛ', 'ПАЗ': 'ПАЗ', 'КАвЗ': 'КАвЗ', 'ЛиАЗ': 'ЛиАЗ',
     'ЛАЗ': 'ЛАЗ', 'РАФ': 'РАФ', 'КрАЗ': 'КрАЗ', 'Урал': 'Урал', 'СеАЗ': 'СеАЗ', 'БелАЗ': 'БелАЗ', 'МоАЗ': 'МоАЗ', 'НефАЗ': 'НефАЗ',
@@ -132,7 +132,7 @@ BRAND = {  # префикс в названиях статей → ключ ма
 BRAND_EN = {'ВАЗ': 'VAZ', 'ГАЗ': 'GAZ', 'УАЗ': 'UAZ', 'ЗАЗ': 'ZAZ', 'Москвич': 'Moskvitch', 'ИЖ': 'IZh', 'ЛуАЗ': 'LuAZ', 'КамАЗ': 'KamAZ',
             'МАЗ': 'MAZ', 'ЗИЛ': 'ZIL', 'ПАЗ': 'PAZ', 'КАвЗ': 'KAvZ', 'ЛиАЗ': 'LiAZ', 'ЛАЗ': 'LAZ', 'РАФ': 'RAF', 'КрАЗ': 'KrAZ', 'Урал': 'Ural',
             'СеАЗ': 'SeAZ', 'БелАЗ': 'BelAZ', 'МоАЗ': 'MoAZ', 'НефАЗ': 'NefAZ', 'ГолАЗ': 'GolAZ', 'Богдан': 'Bogdan', 'ЕрАЗ': 'ErAZ'}
-# Название предприятия в таблице WMI → марка (ключ из BRAND)
+# Company name in the WMI table → make (key from BRAND)
 MAKER = [(r'АвтоВАЗ', 'ВАЗ'), (r'^ГАЗ$', 'ГАЗ'), (r'\(УАЗ\)', 'УАЗ'), (r'^ЗАЗ$', 'ЗАЗ'), (r'^Москвич$', 'Москвич'), (r'^ИжАвто$', 'ИЖ'),
          (r'^ЛуАЗ', 'ЛуАЗ'), (r'\(КамАЗ\)', 'КамАЗ'), (r'^МАЗ$', 'МАЗ'), (r'^ЗИЛ$', 'ЗИЛ'), (r'\(ПАЗ\)', 'ПАЗ'), (r'\(КАвЗ\)', 'КАвЗ'),
          (r'^ЛиАЗ$', 'ЛиАЗ'), (r'^ЛАЗ$', 'ЛАЗ'), (r'\(РАФ\)', 'РАФ'), (r'^КрАЗ$|\(КрАЗ\)', 'КрАЗ'), (r'\(Урал\)', 'Урал'), (r'^СеАЗ$', 'СеАЗ'),
@@ -144,7 +144,7 @@ for k, (_, name, _, _) in wmi_link.items():
             wmi_brand.setdefault(k, [])
             if b not in wmi_brand[k]:
                 wmi_brand[k].append(b)
-# ПАЗ в 1986–1997 годах ставил код XTM (в таблице — МАЗ); Y6L — ЛуАЗ, где собирали и «Богдан»
+# in 1986–1997 PAZ used the code XTM (MAZ in the table); Y6L is LuAZ, where the Bogdan was also built
 wmi_brand.setdefault('XTM', []).append('ПАЗ')
 if 'Y6L' in wmi_brand:
     wmi_brand['Y6L'].append('Богдан')
@@ -156,7 +156,7 @@ def target_of(title):
     return tg, page
 
 
-# статьи о двигателях, названные по индексу без пометки «двигатель»
+# engine articles titled by index without the word "engine"
 ENGINE_PAGES = {'ВАЗ-21129', 'ВАЗ-21179'}
 models = {}
 for title in sorted(d['titles']):
@@ -171,15 +171,15 @@ for title in sorted(d['titles']):
     if re.search(r'\((?:двигатель|футбольный клуб|значения)\)', page) or 'автомобильный завод' in page or page.startswith('Список'):
         continue
     if re.search(r'двигател', page, re.I) or re.search(r'\bengine\b', LL.get(page, ''), re.I):
-        continue   # индексы двигателей (ВАЗ-21126) — не модели машин
+        continue   # engine indices (VAZ-21126) are not car models
     if page in ENGINE_PAGES:
         continue
     cur = models.setdefault(b, {}).get(idx)
-    # одна и та же модель под несколькими написаниями: берём точное «Марка-индекс» (без названия в кавычках)
+    # the same model under several spellings: take the exact "Make-index" (without the quoted name)
     if cur is None or (title == f'{m.group(1)}-{idx}' and cur[0] != title):
         models[b][idx] = (title, page)
 
-# ---------- английские подписи ----------
+# ---------- English labels ----------
 en = {}
 for b, e in BRAND_EN.items():
     en[b] = e
@@ -205,19 +205,19 @@ def js(o):
     return json.dumps(o, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
 
-out = ['// Заводы бывшего СССР: WMI и индексы моделей. Собрано tools/build_ussr.py из русской Википедии (CC BY-SA 4.0):',
-       f"// статья «Идентификационный номер транспортного средства», ревизия {ART['revid']}, и названия статей о моделях (выгрузка {d['fetched'][:10]}).",
-       '// Английские названия — по межъязыковым ссылкам на английскую Википедию, иначе транслитерация. Не править вручную.',
+out = ['// Former USSR plants: WMIs and model indices. Built by tools/build_ussr.py from the Russian Wikipedia (CC BY-SA 4.0):',
+       f"// the article \"Идентификационный номер транспортного средства\", revision {ART['revid']}, and model article titles (export of {d['fetched'][:10]}).",
+       '// English names come from interlanguage links to the English Wikipedia, otherwise transliteration. Do not edit by hand.',
        "import type { Dict } from './types';",
        '',
-       '/** WMI (3 символа; у мелких заводов 6: WMI + символы 12–14) → «предприятие (город, страна)» */',
+       '/** WMI (3 characters; 6 for small plants: WMI + characters 12–14) → "company (city, country)" */',
        f'export const USSR_WMI: Dict = {js(wmi_ru)};',
-       '/** WMI → марки, под которыми искать индекс модели */',
+       '/** WMI → makes under which to look up the model index */',
        f'export const USSR_BRAND: Record<string, string[]> = {js(wmi_brand)};',
-       '/** Марка → индекс модели (4–6 цифр) → статья русской Википедии */',
+       '/** Make → model index (4–6 digits) → Russian Wikipedia article */',
        f'export const USSR_MODELS: Record<string, Dict> = {js({b: {i: p for i, (_, p) in v.items()} for b, v in models.items()})};',
-       '/** Английские подписи для всего выше (подставляются целиком) */',
+       '/** English labels for everything above (substituted whole) */',
        f'export const USSR_EN: Dict = {js(en)};',
        '']
 sys.stdout.write('\n'.join(out))
-print(f'WMI {len(wmi_ru)}, с марками {len(wmi_brand)}, моделей {sum(len(v) for v in models.values())}, EN {len(en)}', file=sys.stderr)
+print(f'WMI {len(wmi_ru)}, with makes {len(wmi_brand)}, models {sum(len(v) for v in models.values())}, EN {len(en)}', file=sys.stderr)

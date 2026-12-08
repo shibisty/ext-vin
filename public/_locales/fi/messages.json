@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-dekooderi"
+  },
+  "appShortName": {
+    "message": "VIN-dekooderi"
+  },
+  "appDesc": {
+    "message": "Pura VIN-koodit offline-tilassa: paikalliset taulukot, NHTSA vPIC -tietokannan kopio, takaisinkutsut, VIN-generaattori ja peli."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-dekooder"
+  },
+  "appShortName": {
+    "message": "VIN-dekooder"
+  },
+  "appDesc": {
+    "message": "VIN-koodide dekodeerimine võrguühenduseta: kohalikud tabelid, NHTSA vPIC andmebaasi koopia, tagasikutsed, VIN-generaator ja mäng."
+  }
+}

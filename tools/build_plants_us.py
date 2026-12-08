@@ -1,7 +1,7 @@
-"""Коды заводов GM, Ford и Chrysler из Wikibooks (CC BY-SA 4.0) для старых американских номеров.
-Использование: python3 build_plants_us.py sources/wikibooks-vin-us-2026-11-11.json ../src/data/plants-us-wb.ts
-GM: таблица «GM North American Factories» страницы «GM/VIN Code History» — у каждой строки годы, по ним выбирается завод.
-Ford, Chrysler: таблицы заводов (символ 11 VIN с 1981 года) — для проверки старых таблиц 1965–1980.
+"""GM, Ford and Chrysler plant codes from Wikibooks (CC BY-SA 4.0) for old US numbers.
+Usage: python3 build_plants_us.py sources/wikibooks-vin-us-2026-11-11.json ../src/data/plants-us-wb.ts
+GM: the "GM North American Factories" table of the "GM/VIN Code History" page — every row has years used to pick the plant.
+Ford, Chrysler: plant tables (VIN character 11 since 1981) — to check the old 1965–1980 tables.
 """
 import json, re, sys
 SRC, OUT = sys.argv[1], sys.argv[2]
@@ -39,14 +39,14 @@ def simple(page, head):
 FORD = simple('Ford/VIN Codes', '===North American Ford factories===')
 CHRYSLER = simple('Chrysler/VIN Codes', '===Assembly Plant===')
 revs = {k: pages[k]['revid'] for k in ('GM/VIN Code History', 'Ford/VIN Codes', 'Chrysler/VIN Codes')}
-head = ("// Коды заводов GM, Ford, Chrysler по Wikibooks «Vehicle Identification Numbers (VIN codes)» (CC BY-SA 4.0). См. NOTICE.txt\n"
-        f"// Ревизии: {', '.join(f'{k} {v}' for k, v in revs.items())}. Собрано tools/build_plants_us.py.\n"
+head = ("// GM, Ford, Chrysler plant codes from the Wikibooks \"Vehicle Identification Numbers (VIN codes)\" (CC BY-SA 4.0). See NOTICE.txt\n"
+        f"// Revisions: {', '.join(f'{k} {v}' for k, v in revs.items())}. Built by tools/build_plants_us.py.\n"
         "import type { Dict } from './types';\n"
-        "/** GM: код -> [завод, годы [[с, по]], 9999 = по сей день] */\n")
+        "/** GM: code -> [plant, years [[from, to]], 9999 = to date] */\n")
 js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 open(OUT, 'w', encoding='utf-8').write(head +
     f"export const GM_PLANTS_WB: Dict<[string, [number, number][]][]> = {js(GM)};\n"
-    "/** Ford и Chrysler: код (символ 11 с 1981 года) -> заводы с примечаниями */\n"
+    "/** Ford and Chrysler: code (character 11 since 1981) -> plants with notes */\n"
     f"export const FORD_PLANTS_WB: Dict<string[]> = {js(FORD)};\n"
     f"export const CHRYSLER_PLANTS_WB: Dict<string[]> = {js(CHRYSLER)};\n")
 print('GM', len(GM), 'Ford', len(FORD), 'Chrysler', len(CHRYSLER), file=sys.stderr)

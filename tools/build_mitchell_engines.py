@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Номера двигателей и ранние номера шасси из справочника Mitchell 1 «2009 VIN Decoding» → src/data/mitchell-engines.ts.
+"""Engine numbers and early chassis numbers from the Mitchell 1 "2009 VIN Decoding" reference → src/data/mitchell-engines.ts.
 
-Справочник коммерческий и в репозиторий не кладётся: путь к PDF передаётся аргументом.
-Нужен pdftotext (poppler-utils). Берутся только значения кодов:
-  * Porsche: стартовые номера двигателей 1973–1999 (стр. G-129…G-130);
-  * Volkswagen: начальные символы номеров двигателей 1974–2002 (стр. G-190), коды двигателей 2003–2009 (G-187…G-189),
-    диапазоны номеров двигателей Beetle 1973–1980 (G-184);
-  * Mercedes-Benz: типы двигателей 2004–2009 из таблиц «Model Reference» (первые шесть цифр номера двигателя);
-  * Mazda: номера шасси 1979–1980 (RX-7 SA22C, пикап PE2) и диапазоны серийных номеров по моделям (G-87, G-94).
+The reference is commercial and is not stored in the repository: the PDF path is passed as an argument.
+Needs pdftotext (poppler-utils). Only code values are taken:
+  * Porsche: engine start numbers 1973–1999 (pp. G-129…G-130);
+  * Volkswagen: leading characters of engine numbers 1974–2002 (p. G-190), engine codes 2003–2009 (G-187…G-189),
+    Beetle engine number ranges 1973–1980 (G-184);
+  * Mercedes-Benz: engine types 2004–2009 from the "Model Reference" tables (first six digits of the engine number);
+  * Mazda: chassis numbers 1979–1980 (RX-7 SA22C, PE2 pickup) and serial number ranges by model (G-87, G-94).
 
-Запуск: python3 tools/build_mitchell_engines.py путь/к/VIN.pdf > src/data/mitchell-engines.ts
+Run: python3 tools/build_mitchell_engines.py path/to/VIN.pdf > src/data/mitchell-engines.ts
 """
 import json
 import re
@@ -26,7 +26,7 @@ def year_of(m):
     return [a, int(m.group(1)[:2] + m.group(2)) if m.group(2) else a]
 
 
-# ---------- Porsche: стартовые номера двигателей ----------
+# ---------- Porsche: engine start numbers ----------
 def porsche():
     s = next(i for i, l in enumerate(LAY) if 'STARTING ENGINE NUMBER' in l)
     e = next(i for i, l in enumerate(LAY) if 'ENGINE VIN CODE' in l)
@@ -93,7 +93,7 @@ def vw_codes():
             continue
         m = re.match(r'^\s*(\S.*?)?\s{2,}(\d\.\d ?L?\s?[A-Za-z0-9-]+(?: \([^)]*\))?|\d\.\d Four)\s{2,}([A-Z0-9][A-Z0-9 ,/]*?)\s{2,}(Gas|Diesel)(?: \(([\d-]+)\))?\s*$', l)
         if not m:
-            raise SystemExit(f'VW: не разобрана строка: {l!r}')
+            raise SystemExit(f'VW: line not parsed: {l!r}')
         if m.group(1):
             model = m.group(1).strip()
         yrs = year
@@ -116,7 +116,7 @@ def vw_beetle():
     return rows
 
 
-# ---------- Mercedes: типы двигателей ----------
+# ---------- Mercedes: engine types ----------
 def mercedes():
     a = next(i for i, l in enumerate(LAY) if l.startswith('MERCEDES') and 'IDENTIFICATION' in l)
     b = next(i for i in range(a, len(LAY)) if LAY[i].startswith('MITSUBISHI') or LAY[i].startswith('NISSAN'))
@@ -135,7 +135,7 @@ def mercedes():
                 continue
             m = re.match(r'^\s*(\S+(?: \S+)*)?\s{2,}((?:I|V|H)\d+ [\d.]+ ?L|Inline \d [\d.]+ ?L)(?: L)?/(\d{3}\.\d{3})(?:/\d+)?(?: \(([^)]*)\))?\s+(.*?)\s*$', l)
             if not m:
-                raise SystemExit(f'Mercedes: не разобрана строка: {l!r}')
+                raise SystemExit(f'Mercedes: line not parsed: {l!r}')
             if m.group(1):
                 model = m.group(1)
             yr = list(year)
@@ -179,21 +179,21 @@ def js(o):
 
 
 po, vwp, vwc, vwb, mb, mz = porsche(), vw_prefix(), vw_codes(), vw_beetle(), mercedes(), mazda()
-out = ['// Номера двигателей и ранние номера шасси по справочнику Mitchell 1 «2009 VIN Decoding» (только значения кодов, см. NOTICE.txt).',
-       '// Собрано tools/build_mitchell_engines.py из PDF справочника; часть пакета src/mitchell.ts. Не править вручную.',
+out = ['// Engine numbers and early chassis numbers from the Mitchell 1 "2009 VIN Decoding" reference (code values only, see NOTICE.txt).',
+       '// Built by tools/build_mitchell_engines.py from the reference PDF; part of the src/mitchell.ts package. Do not edit by hand.',
        '',
-       '/** Porsche 1973–1999: [стартовый номер, год с, год по, [модель, исполнение…], двигатель] */',
+       '/** Porsche 1973–1999: [start number, year from, year to, [model, version…], engine] */',
        f'export const PO_ENGINES: [string, number, number, string[], string][] = {js(po)};',
-       '/** VW 1974–2002: начальные символы номера двигателя → строки справочника «модель годы объём мощность» */',
+       '/** VW 1974–2002: leading characters of the engine number → reference lines "model years displacement power" */',
        f'export const VW_ENGINE_PREFIX: Record<string, string[]> = {js(vwp)};',
-       '/** VW 2003–2009: код двигателя → [год с, год по, модель, двигатель, топливо] */',
+       '/** VW 2003–2009: engine code → [year from, year to, model, engine, fuel] */',
        f'export const VW_ENGINE_CODES: Record<string, [number, number, string, string, string][]> = {js(vwc)};',
-       '/** VW Beetle 1973–1980: [первый номер, последний номер, модельный год, л.с. DIN] */',
+       '/** VW Beetle 1973–1980: [first number, last number, model year, hp DIN] */',
        f'export const VW_BEETLE_ENGINES: [string, string, number, number][] = {js(vwb)};',
-       '/** Mercedes-Benz 2004–2009: тип двигателя (6 цифр) → [год с, год по, модель, двигатель] */',
+       '/** Mercedes-Benz 2004–2009: engine type (6 digits) → [year from, year to, model, engine] */',
        f'export const MB_ENGINE_TYPES: Record<string, [number, number, string, string][]> = {js(mb)};',
-       '/** Mazda 1979–1980: [модель, год, двигатель, номер с, номер по (null — и выше)] */',
+       '/** Mazda 1979–1980: [model, year, engine, number from, number to (null — and above)] */',
        f'export const MAZDA_7980: [string, number, string, number, number | null][] = {js(mz)};',
        '']
 sys.stdout.write('\n'.join(out))
-print(f'Porsche {len(po)}, VW префиксов {len(vwp)}, VW кодов {len(vwc)}, Beetle {len(vwb)}, Mercedes {len(mb)}, Mazda {len(mz)}', file=sys.stderr)
+print(f'Porsche {len(po)}, VW prefixes {len(vwp)}, VW codes {len(vwc)}, Beetle {len(vwb)}, Mercedes {len(mb)}, Mazda {len(mz)}', file=sys.stderr)

@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN Decoder"
+  },
+  "appShortName": {
+    "message": "VIN Decoder"
+  },
+  "appDesc": {
+    "message": "Decode VINs offline: local tables, an offline copy of the NHTSA vPIC database, recalls, a VIN generator and a game."
+  }
+}

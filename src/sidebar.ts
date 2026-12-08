@@ -1,6 +1,6 @@
-// Открытие боковой панели из попапа: Chrome — chrome.sidePanel.open({ windowId }), Firefox — browser.sidebarAction.open().
-// Оба вызова работают только в обработчике действия пользователя, поэтому id окна узнаётся заранее (prepare),
-// а сам open() вызывается синхронно, без await перед ним.
+// Opening the sidebar from the popup: Chrome — chrome.sidePanel.open({ windowId }), Firefox — browser.sidebarAction.open().
+// Both calls work only inside a user action handler, so the window id is fetched beforehand (prepare)
+// and open() itself is called synchronously, with no await before it.
 
 interface ExtLike {
   sidePanel?: { open(o: { windowId: number }): Promise<void> };
@@ -8,18 +8,18 @@ interface ExtLike {
   windows?: { getCurrent(): Promise<{ id?: number }> };
 }
 
-/** API расширения: browser (Firefox) или chrome (Chrome); вне расширения — null */
+/** Extension API: browser (Firefox) or chrome (Chrome); null outside an extension */
 export function extApi(g: unknown = globalThis): ExtLike | null {
   const o = g as { browser?: ExtLike; chrome?: ExtLike };
   return o.browser ?? o.chrome ?? null;
 }
 
 export interface SidebarOpener {
-  /** Есть ли у браузера боковая панель для расширения */
+  /** Whether the browser has a sidebar for extensions */
   readonly available: boolean;
-  /** Узнать окно заранее (Chrome); вызвать при открытии попапа */
+  /** Find the window beforehand (Chrome); call when the popup opens */
   prepare(): Promise<void>;
-  /** Открыть панель; true — вызов отправлен. Вызывать прямо в обработчике клика */
+  /** Open the panel; true — the call was made. Call it right in the click handler */
   open(): boolean;
 }
 
@@ -44,5 +44,5 @@ export function sidebarOpener(api: ExtLike | null): SidebarOpener {
   return { available: false, prepare: async () => {}, open: () => false };
 }
 
-/** Страница открыта в боковой панели (sidebar.html), а не в попапе */
+/** The page is open in the sidebar (sidebar.html), not in the popup */
 export const isSidebarView = (path: string): boolean => /\/sidebar\.html$/.test(path);

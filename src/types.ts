@@ -1,17 +1,17 @@
-// Общие типы результатов расшифровки.
+// Shared types of decoding results.
 import type { CertInfo } from './jdm-cert';
 
-/** Строка таблицы: [подпись, значение, пояснение] */
+/** Table row: [label, value, note] */
 export type Row = [label: string, value: string, hint?: string | null];
 
 export type SegClass = 'wmi' | 'vds' | 'chk' | 'year' | 'plant' | 'serial';
-/** Сегмент номера для окраски: [класс, начало, конец (не включая), подпись] */
+/** Number segment for colouring: [class, start, end (exclusive), label] */
 export type Segment = [cls: SegClass, start: number, end: number, label: string];
 
 export interface YearInfo {
   value: number;
   alt: number | null;
-  /** год взят по правилам NHTSA (выставляет попап) */
+  /** the year was taken by the NHTSA rules (set by the popup) */
   src?: 'NHTSA';
 }
 export interface CheckInfo { actual: string; expected: string; ok: boolean }
@@ -23,12 +23,12 @@ interface DecodeBase {
   errors: string[];
 }
 
-/** Номер с ошибкой: неверная длина или недопустимые символы */
+/** A number with an error: wrong length or forbidden characters */
 export interface ErrorDecode extends DecodeBase {
   partial?: undefined; jdm?: undefined; legacy?: undefined; check?: undefined;
 }
 
-/** Частичный VIN (8–16 символов, «*» = неизвестный) */
+/** Partial VIN (8–16 characters, "*" = unknown) */
 export interface PartialDecode extends DecodeBase {
   partial: true;
   jdm?: undefined; legacy?: undefined; check?: undefined;
@@ -39,7 +39,7 @@ export interface PartialDecode extends DecodeBase {
   year?: YearInfo | null;
 }
 
-/** Полный 17-значный VIN по ISO 3779 */
+/** Full 17-character VIN per ISO 3779 */
 export interface IsoDecode extends DecodeBase {
   partial?: undefined; jdm?: undefined; legacy?: undefined;
   wmi: string;
@@ -47,7 +47,7 @@ export interface IsoDecode extends DecodeBase {
   country: string | null;
   maker: string | null;
   makerSrc: string | null;
-  /** другие словари называют этот WMI иначе: [название, словарь] */
+  /** other dictionaries name this WMI differently: [name, dictionary] */
   makerAlt?: [name: string, src: string][];
   brandKey: string | null;
   brandDetails: Row[] | null;
@@ -61,13 +61,13 @@ export interface IsoDecode extends DecodeBase {
   plant: string;
   plantInfo: PlantInfo;
   serial: string;
-  /** выставляет попап: год по локальному расчёту до замены на год NHTSA */
+  /** set by the popup: the year by the local calculation before it was replaced with the NHTSA year */
   localYear?: number | null;
-  /** выставляет попап: номер есть в списке исключений NHTSA */
+  /** set by the popup: the number is on the NHTSA exception list */
   checkException?: boolean;
 }
 
-/** Старый номер (до 1981) или номер шасси с собственной схемой */
+/** An old number (before 1981) or a chassis number with its own scheme */
 export interface LegacyDecode extends DecodeBase {
   legacy: true;
   partial?: undefined; jdm?: undefined; check?: undefined;
@@ -76,7 +76,7 @@ export interface LegacyDecode extends DecodeBase {
   rows: Row[];
 }
 
-/** Номер кузова JDM: [префикс-]код модели-серийный номер */
+/** JDM chassis number: [prefix-]model code-serial number */
 export interface JdmDecode extends DecodeBase {
   jdm: true;
   partial?: undefined; legacy?: undefined; check?: undefined;
@@ -87,20 +87,20 @@ export interface JdmDecode extends DecodeBase {
   toyotaRef: [string, string, string, string][] | null;
   subaruRef: [number, string, number, number | null, string][] | null;
   match: { brand: string; model: string; years: string } | null;
-  /** модели с этим кодом по японской Википедии: марка, модель, поколение (0 = не указано), годы продаж, статья */
+  /** models with this code per the Japanese Wikipedia: make, model, generation (0 = not given), years on sale, article */
   wiki: { brand: string; model: string; gen: number; years: string; article: string }[] | null;
-  /** расшифровка префикса сертификации (нормы выбросов, топливо, тип машины) */
+  /** decoded certification prefix (emission standard, fuel, vehicle type) */
   certInfo: CertInfo | null;
 }
 
-/** Пакет справочника Mitchell 1 (src/mitchell.ts): подключается отдельно, см. useMitchell в decode.ts */
+/** The Mitchell 1 reference package (src/mitchell.ts): enabled separately, see useMitchell in decode.ts */
 export interface MitchellPack {
   usLegacy: import('./data/types').UsLegacy;
   hyundaiBody: Record<string, string>;
   details: Record<'mercedes' | 'audi' | 'porsche' | 'vwYear' | 'vwType' | 'jaguar' | 'saab' | 'colt', (vin: string) => Row[] | null>;
   legacy: Record<'amc' | 'colt' | 'jeep' | 'gmTruck' | 'moparTruck' | 'fordTruck' | 'vw' | 'volvo' | 'jaguar' | 'porscheEngine' | 'vwEngine' | 'mazda', (vin: string) => LegacyDecode | null>;
   mbType: (key: string) => string | null;
-  /** первые 6 цифр номера двигателя Mercedes-Benz → модели и годы */
+  /** first 6 digits of a Mercedes-Benz engine number → models and years */
   mbEngine: (key: string) => string | null;
   porscheRef: (key: string) => string | null;
   toyotaRef: (code: string) => JdmDecode['toyotaRef'];
@@ -109,7 +109,7 @@ export interface MitchellPack {
 
 export type LocalDecode = ErrorDecode | PartialDecode | IsoDecode | LegacyDecode | JdmDecode;
 
-/** Объяснение одной позиции VIN */
+/** Explanation of one VIN position */
 export interface PositionExplain {
   pos: number;
   ch: string;

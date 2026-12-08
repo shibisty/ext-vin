@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN dekodētājs"
+  },
+  "appShortName": {
+    "message": "VIN dekodētājs"
+  },
+  "appDesc": {
+    "message": "VIN atšifrēšana bezsaistē: lokālas tabulas, NHTSA vPIC datubāzes kopija, atsaukumi, VIN ģenerators un spēle."
+  }
+}

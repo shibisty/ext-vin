@@ -1,9 +1,9 @@
-// Префикс сертификации японского номера кузова: нормы выбросов, топливо и тип машины.
+// Certification prefix of a Japanese chassis number: emission standard, fuel and vehicle type.
 import { CERT_C1, CERT_C2, CERT_C3, CERT_EXEMPT_C2, CERT_EXEMPT_C3, CERT_FUEL, CERT_OLD_CLASSES, CERT_OLD_RAW, CERT_OLD_REGS } from './data/jdm-cert';
 import type { Row } from './types';
 
 export interface CertInfo {
-  /** «2005» — три символа (с 2005 года), «old» — один-два символа (до 2005), «exempt» — без норм по выбросам */
+  /** "2005" — three characters (since 2005), "old" — one or two characters (before 2005), "exempt" — no emission standard */
   scheme: '2005' | 'old' | 'exempt';
   regulation: string;
   fuel: string | null;
@@ -43,7 +43,7 @@ export function decodeJdmCert(raw: string | null | undefined): CertInfo | null {
   return null;
 }
 
-/** Противоречие префикса и структуры кода Toyota (гибрид или нет) */
+/** Conflict between the prefix and the Toyota code structure (hybrid or not) */
 export function certConflict(info: CertInfo | null, toyota: string | null): Row | null {
   if (!info || !toyota || info.hybrid == null || info.scheme === 'exempt') return null;
   const codeHybrid = toyota.startsWith('гибрид') || /; гибрид$/.test(toyota);
@@ -54,7 +54,7 @@ export function certConflict(info: CertInfo | null, toyota: string | null): Row 
     : 'префикс говорит «не гибрид», а структура кода Toyota — «гибрид»: номер набран с ошибкой или префикс от другой машины'];
 }
 
-/** Строки для таблицы расшифровки */
+/** Rows for the decoding table */
 export function certRows(cert: string, info: CertInfo): Row[] {
   const src = info.scheme === 'old' ? 'таблица МЛИТ Японии для норм до 2004 года' : 'таблица МЛИТ Японии для норм с 2005 года';
   const rows: Row[] = [['Нормы выбросов', info.regulation, `по префиксу «${cert}»: ${src}`]];

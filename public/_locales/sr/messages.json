@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN декодер"
+  },
+  "appShortName": {
+    "message": "VIN декодер"
+  },
+  "appDesc": {
+    "message": "Декодирање VIN-а без мреже: локалне табеле, офлајн копија базе NHTSA vPIC, опозиви, генератор VIN-а и игра."
+  }
+}

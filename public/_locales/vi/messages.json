@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Giải mã VIN"
+  },
+  "appShortName": {
+    "message": "Giải mã VIN"
+  },
+  "appDesc": {
+    "message": "Giải mã VIN ngoại tuyến: bảng cục bộ, bản sao ngoại tuyến cơ sở dữ liệu NHTSA vPIC, triệu hồi, trình tạo VIN và trò chơi."
+  }
+}

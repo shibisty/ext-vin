@@ -1,11 +1,11 @@
-"""Коды кузова японских моделей (型式) по японской Википедии (CC BY-SA 4.0).
-Использование: python3 build_jdm_wiki.py sources/jawiki-models-<дата>.json ../src/data/jdm-wiki.ts
+"""Chassis codes of Japanese models (型式) from the Japanese Wikipedia (CC BY-SA 4.0).
+Usage: python3 build_jdm_wiki.py sources/jawiki-models-<date>.json ../src/data/jdm-wiki.ts
 
-Источник — JSON, собранный через API MediaWiki из статей категорий «トヨタの車種», «日産の車種» и т. д.:
-{fetched, pages: {заголовок: {maker, revid, ts, en, boxes: [{head, name, sub, sale, prod, code}]}}},
-где boxes — поля карточек «Infobox 自動車のスペック表» (車名, 車名補, 販売期間, 製造期間, 型式) и заголовок раздела над карточкой.
-Из каждой карточки берутся коды кузова (BNR34, ZZT231, JB64W…) и годы продаж; модель — английское название статьи
-(межъязыковая ссылка), иначе японское; поколение — по заголовку раздела («5代目»).
+The source is a JSON collected through the MediaWiki API from the articles of the categories "トヨタの車種", "日産の車種" and so on:
+{fetched, pages: {title: {maker, revid, ts, en, boxes: [{head, name, sub, sale, prod, code}]}}},
+where boxes are the fields of the "Infobox 自動車のスペック表" infoboxes (車名, 車名補, 販売期間, 製造期間, 型式) and the section heading above the infobox.
+Each infobox gives chassis codes (BNR34, ZZT231, JB64W…) and years on sale; the model is the English article title
+(interlanguage link), otherwise the Japanese one; the generation comes from the section heading ("5代目").
 """
 import json, re, sys
 SRC, OUT = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else None)
@@ -24,33 +24,33 @@ def clean(s):
     s = s.translate(str.maketrans('ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９－／', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/'))
     return s
 
-# Код кузова: 1–5 латинских букв, 1–3 цифры, до 3 букв в конце (BNR34, ZZT231, JB64W, NA6CE, CT9A, R35).
-# «#» в Википедии — любая цифра: «NCP6#» = NCP60, NCP61, NCP65; такие коды сохраняются как есть, декодер сравнивает по шаблону.
-# «*» в начале — серия Toyota («*X10#» из «X100系»): перед буквой серии 1–3 буквы двигателя.
-# Префикс сертификации («GF-», «DBA-», «E-») отрезается. Сокращения «ZZT230/231», «AE85/86» разворачиваются.
+# Chassis code: 1–5 Latin letters, 1–3 digits, up to 3 letters at the end (BNR34, ZZT231, JB64W, NA6CE, CT9A, R35).
+# "#" in Wikipedia is any digit: "NCP6#" = NCP60, NCP61, NCP65; such codes are kept as is, the decoder matches them as a pattern.
+# A leading "*" is a Toyota series ("*X10#" from "X100系"): 1–3 engine letters before the series letter.
+# The certification prefix ("GF-", "DBA-", "E-") is cut off. Shorthands like "ZZT230/231", "AE85/86" are expanded.
 TOKEN = re.compile(r'(?<![A-Za-z0-9])(?:[A-Z0-9]{1,4}-)?([A-Z]{1,5})(\d{1,3}#{0,2}|\d?#{1,2})([A-Z]{0,3})(?![a-z0-9])')
 SLASH = re.compile(r'/([A-Z]{0,5})(\d{1,3}#{0,2})([A-Z]{0,3})(?![a-z0-9])')
 def codes_in(text, need_kata=False):
-    """Коды из текста. need_kata: только с «型» после кода (для заголовков и свободного текста)."""
+    """Codes from text. need_kata: only with "型" after the code (for headings and free text)."""
     out = []
     t = clean(text)
-    # «SCP/NCP/NLP1#型» — общий числовой хвост у нескольких буквенных частей: SCP1#, NCP1#, NLP1#
+    # "SCP/NCP/NLP1#型" is a numeric tail shared by several letter parts: SCP1#, NCP1#, NLP1#
     t = re.sub(r'(?<![A-Z0-9])((?:[A-Z]{2,5}/)+)([A-Z]{2,5})(\d{1,3}#{0,2}[A-Z]{0,3})',
                lambda m: '/'.join(x + m.group(3) for x in m.group(1).rstrip('/').split('/') + [m.group(2)]), t)
     for m in TOKEN.finditer(t):
         code = m.group(1) + m.group(2) + m.group(3)
         tail = t[m.end():m.end() + 12]
         if need_kata and not re.match(r'(?:/[A-Z0-9]+)*型', tail): continue
-        # «E30系», «X100系» — серия (у Toyota это семейство кодов), а не код кузова; серии разбираются отдельно
+        # "E30系", "X100系" are series (a family of codes at Toyota), not chassis codes; series are handled separately
         if len(m.group(1)) == 1 and re.match(r'(?:/[A-Z]?\d+)*系', tail): continue
         if len(code) < 3: continue
         out.append(code)
-        # «/231» или «/KPGC10» после кода
+        # "/231" or "/KPGC10" after a code
         pos = m.end()
         while (s := SLASH.match(t, pos)):
             out.append((s.group(1) or m.group(1)) + s.group(2) + s.group(3))
             pos = s.end()
-    # буквенные коды Subaru и др. («GDB型», «VAB型») — только перед «型»
+    # letter codes of Subaru and others ("GDB型", "VAB型") only before "型"
     for m in re.finditer(r'(?<![A-Za-z0-9-])([A-Z]{3,4})型', t):
         out.append(m.group(1))
     return out
@@ -76,11 +76,11 @@ def generation(head, sub):
     if g.startswith('十'): return 10 + (KANJI_NUM.get(g[1:], 0) if len(g) > 1 else 0)
     return KANJI_NUM.get(g)
 
-# Марка по английскому названию статьи, если это другая марка (Mitsuoka Viewt в категории Nissan — это Mitsuoka)
+# Make by the English article title when it is another make (Mitsuoka Viewt in the Nissan category is a Mitsuoka)
 MAKES = ['Toyota', 'Lexus', 'Nissan', 'Datsun', 'Infiniti', 'Prince', 'Honda', 'Acura', 'Mazda', 'Subaru', 'Mitsubishi', 'Suzuki', 'Daihatsu',
          'Mitsuoka', 'Isuzu', 'Hino', 'Scion', 'Eunos', 'Autozam', 'Efini']
 def english_name(title, pages):
-    """Английское название: своё, иначе статьи-«родителя» («日産・マーチ K12» -> «日産・マーチ» -> Nissan March) с уточнением в скобках"""
+    """English name: its own, otherwise that of the "parent" article ("日産・マーチ K12" -> "日産・マーチ" -> Nissan March) with a note in brackets"""
     p = pages[title]
     if p.get('en'): return re.sub(r'\s*\((car|automobile|vehicle)\)$', '', p['en'])
     best = None
@@ -88,7 +88,7 @@ def english_name(title, pages):
         if q.get('en') and t != title and title.startswith(t) and (best is None or len(t) > len(best)): best = t
     if not best: return None
     rest = title[len(best):].strip(' ・()（）')
-    rest = re.sub(r'\(?\d+代目\)?', '', rest).strip()   # поколение берётся отдельно (из заголовка статьи)
+    rest = re.sub(r'\(?\d+代目\)?', '', rest).strip()   # the generation is taken separately (from the article heading)
     base = re.sub(r'\s*\((car|automobile|vehicle)\)$', '', pages[best]['en'])
     return f'{base} ({rest})' if rest and not re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', rest) else base
 
@@ -113,17 +113,17 @@ for title, p in sorted(d['pages'].items()):
     tgen = re.search(r'(\d+)代目', title)
     base = re.split(r'[ （(]', title.split('・', 1)[-1])[0]
     for b in p['boxes']:
-        # карточка другой машины внутри статьи (тюнинг-версия «トムス・T020» в статье о MR2) — пропускаем
+        # an infobox of another car inside the article (the tuned "トムス・T020" in the MR2 article): skip
         nm = clean(b['name']).strip()
         if nm and base and base not in nm and b['head'].startswith('==='): stats['skipped'] = stats.get('skipped', 0) + 1; continue
         found = []
         for f in ('code', 'sub'): found += codes_in(b[f])
         found += codes_in(b['head'], need_kata=True)
         found = [c for c in dict.fromkeys(found) if c not in NOT_CODE and not re.fullmatch(r'[A-Z]+\d{4}', c)]
-        # «E5#», «R3#» (одна буква и «#») — тоже серия: перед буквой в настоящем коде стоят буквы двигателя (TE51, YR30)
+        # "E5#", "R3#" (one letter and "#") are series too: in a real code engine letters come before the letter (TE51, YR30)
         found = [('*' + c) if re.fullmatch(r'[A-Z]\d+#', c) else c for c in found]
-        # Toyota часто пишет не код, а серию: «X100系» = все коды на X10x (JZX100, GX100…), «E100系» = AE101, CE100…
-        # Только трёхзначные серии: двузначные («H10系» — первый HiAce) совпали бы с современными кодами вроде ANH10.
+        # Toyota often gives a series instead of a code: "X100系" = every X10x code (JZX100, GX100…), "E100系" = AE101, CE100…
+        # Three-digit series only: two-digit ones ("H10系", the first HiAce) would match modern codes like ANH10.
         if brand in ('Toyota', 'Lexus'):
             for sm in re.finditer(r'(?<![A-Z0-9])([A-Z])(\d{2})0系', clean(b['sub']) + ' ' + clean(b['head'])):
                 found.append(f'*{sm.group(1)}{sm.group(2)}#')
@@ -137,19 +137,19 @@ for title, p in sorted(d['pages'].items()):
             lst = M.setdefault(c, [])
             same = next((x for x in lst if x[1] == e[1] and x[2] == e[2]), None)
             if not same: lst.append(e)
-            elif y and same[3] != y: same[3] = merge_years(same[3], y)   # несколько карточек одной модели (Evolution VII, VIII, IX)
+            elif y and same[3] != y: same[3] = merge_years(same[3], y)   # several infoboxes of one model (Evolution VII, VIII, IX)
             stats['codes'] += 1
-# общая карточка статьи (поколение не указано, годы — за всю историю модели) не нужна, если тот же код есть в карточке поколения
+# the article-wide infobox (no generation, years over the whole model history) is not needed when a generation infobox has the same code
 for c, lst in M.items():
     with_gen = {e[4] for e in lst if e[2]}
     M[c] = [e for e in lst if e[2] or e[4] not in with_gen]
-print(stats, 'кодов:', len(M), file=sys.stderr)
+print(stats, 'codes:', len(M), file=sys.stderr)
 if OUT:
     rev = {t: p['revid'] for t, p in d['pages'].items()}
-    head = ("// Коды кузова японских моделей (型式) по японской Википедии (CC BY-SA 4.0): карточки «Infobox 自動車のスペック表»\n"
-            f"// в статьях категорий марок, данные на {d['fetched'][:10]}. Собрано tools/build_jdm_wiki.py; исходник — tools/sources. См. NOTICE.txt\n"
+    head = ("// Chassis codes of Japanese models (型式) from the Japanese Wikipedia (CC BY-SA 4.0): \"Infobox 自動車のスペック表\" infoboxes\n"
+            f"// in the make category articles, data as of {d['fetched'][:10]}. Built by tools/build_jdm_wiki.py; source in tools/sources. See NOTICE.txt\n"
             "import type { Dict } from './types';\n"
-            "/** код -> [марка, модель (название статьи в английской Википедии или японское), поколение (0 = нет), годы продаж, статья ja.wikipedia] */\n")
+            "/** code -> [make, model (English Wikipedia article title, or the Japanese one), generation (0 = none), years on sale, ja.wikipedia article] */\n")
     out = {c: [e[:5] for e in v] for c, v in sorted(M.items())}
     open(OUT, 'w', encoding='utf-8').write(head + 'export const JDM_WIKI: Dict<[string, string, number, string, string][]> = ' +
                                             json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')

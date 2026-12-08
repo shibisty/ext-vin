@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-dekoder"
+  },
+  "appShortName": {
+    "message": "VIN-dekoder"
+  },
+  "appDesc": {
+    "message": "Dekod VIN uten nett: lokale tabeller, en frakoblet kopi av NHTSA vPIC-databasen, tilbakekallinger, VIN-generator og et spill."
+  }
+}

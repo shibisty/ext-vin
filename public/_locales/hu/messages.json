@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-dekódoló"
+  },
+  "appShortName": {
+    "message": "VIN-dekódoló"
+  },
+  "appDesc": {
+    "message": "VIN-ek dekódolása offline: helyi táblázatok, az NHTSA vPIC adatbázis offline másolata, visszahívások, VIN-generátor és egy játék."
+  }
+}

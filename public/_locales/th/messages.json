@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "ตัวถอดรหัส VIN"
+  },
+  "appShortName": {
+    "message": "ตัวถอดรหัส VIN"
+  },
+  "appDesc": {
+    "message": "ถอดรหัส VIN แบบออฟไลน์: ตารางในเครื่อง สำเนาฐานข้อมูล NHTSA vPIC การเรียกคืนรถ ตัวสร้าง VIN และเกม"
+  }
+}

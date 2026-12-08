@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN-decoder"
+  },
+  "appShortName": {
+    "message": "VIN-decoder"
+  },
+  "appDesc": {
+    "message": "VIN’s offline decoderen: lokale tabellen, offline kopie van de NHTSA vPIC-database, terugroepacties, VIN-generator en een spel."
+  }
+}

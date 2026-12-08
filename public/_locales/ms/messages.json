@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Penyahkod VIN"
+  },
+  "appShortName": {
+    "message": "Penyahkod VIN"
+  },
+  "appDesc": {
+    "message": "Nyahkod VIN di luar talian: jadual tempatan, salinan pangkalan data NHTSA vPIC, panggilan semula, penjana VIN dan permainan."
+  }
+}

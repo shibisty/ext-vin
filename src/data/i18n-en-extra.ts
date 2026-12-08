@@ -1,22 +1,22 @@
-// Английские фрагменты для дешифраторов, добавленных после основного словаря (i18n-en.ts):
-// префиксы сертификации JDM и мотоциклы Bajaj/Dafra. Подстановка та же: самая длинная фраза первой.
+// English fragments for decoders added after the main dictionary (i18n-en.ts):
+// JDM certification prefixes and Bajaj/Dafra motorcycles. Same substitution: the longest phrase first.
 import type { Dict } from './types';
 
 export const EN_EXTRA: Dict = {
-  // общие единицы и связки
+  // common units and joiners
   'т': 't', 'кВт': 'kW', 'см³': 'cc', 'г/км': 'g/km', 'кг': 'kg',
   'полная масса до': 'GVW up to', 'полная масса свыше': 'GVW over', 'полная масса': 'GVW',
   'масса до': 'weight up to', 'масса свыше': 'weight over', 'массой до': 'weighing up to',
   'кроме кей-каров и легковых': 'except kei cars and passenger cars', 'кроме кей-каров': 'except kei cars', 'кроме легковых': 'except passenger cars',
   'кроме тягачей и автокранов': 'except tractors and truck cranes',
-  // строки таблицы
+  // table rows
   'Нормы выбросов': 'Emission standards', 'Тип машины по сертификации': 'Vehicle type by certification', 'Гибрид': 'Hybrid', ', гибрид': ', hybrid', 'да': 'yes',
   'по префиксу «': 'by prefix «', '»: таблица МЛИТ Японии для норм с 2005 года': '»: Japan MLIT table for standards from 2005', '»: таблица МЛИТ Японии для норм до 2004 года': '»: Japan MLIT table for standards up to 2004',
   'префикс перед кодом модели: код норм выбросов, по нему виден период выпуска': 'prefix before the model code: emission standard code, it shows the production period',
   'префикс перед кодом модели; такого кода в таблицах МЛИТ нет': 'prefix before the model code; this code is not in the MLIT tables',
   'код норм выбросов: по нему виден период выпуска, топливо и тип машины': 'emission standard code: it shows the production period, fuel and vehicle type',
   'тип сертификации выбросов; такого кода в таблицах МЛИТ нет': 'emission certification type; this code is not in the MLIT tables',
-  // нормы
+  // emission standards
   'электромобиль (нормы по выбросам не применяются)': 'electric vehicle (no emission standards apply)', 'нормы по выбросам не применяются': 'no emission standards apply',
   'нормы холостого хода': 'idle emission standards', 'нормы': 'standards',
   'выбросы на 50% ниже нормы': 'emissions 50% below the limit', 'выбросы на 75% ниже нормы': 'emissions 75% below the limit',
@@ -37,7 +37,7 @@ export const EN_EXTRA: Dict = {
   '(дизельные легковые категории PHP)': '(diesel passenger cars, PHP category)', 'только предельные значения (категория PHP)': 'limit values only (PHP category)',
   '(дизели 1,7–2,5 и 3,5–12 т)': '(diesels 1.7–2.5 and 3.5–12 t)', '(бензиновая и LPG-спецтехника)': '(gasoline and LPG special vehicles)',
   'нормы 1986 или 1987 г.': 'standards 1986 or 1987',
-  // топливо
+  // fuel
   'бензин или LPG + электричество': 'gasoline or LPG + electricity', 'дизель + электричество': 'diesel + electricity', 'гибрид с подзарядкой от сети': 'plug-in hybrid',
   'бензин или LPG': 'gasoline or LPG', 'сжатый природный газ (CNG)': 'compressed natural gas (CNG)', 'сжатый природный газ или метанол': 'CNG or methanol',
   'электричество (электромобиль)': 'electricity (electric vehicle)', 'водород (топливные элементы)': 'hydrogen (fuel cells)', 'электричество': 'electricity',
@@ -47,7 +47,7 @@ export const EN_EXTRA: Dict = {
   'норматив 2015 г. для тяжёлых превышен на 10%': 'beats the 2015 heavy-duty fuel economy standard by 10%',
   'норматив 2015 г. для тяжёлых превышен на 15%': 'beats the 2015 heavy-duty fuel economy standard by 15%',
   'применён норматив 2025 г. для тяжёлых': '2025 heavy-duty fuel economy standard applied',
-  // типы машин
+  // vehicle types
   'легковой (кроме дизелей норм 2005 г.)': 'passenger car (except 2005-standard diesels)', 'легковой (включая кей-кары)': 'passenger car (including kei cars)',
   'легковой дизель норм 2005 г.': 'passenger diesel, 2005 standards', 'легковой, по нормам выбросов 1978 г.': 'passenger car meeting the 1978 emission standards',
   'легковой: эквивалентная инерционная масса до 1 т (кроме кей-каров) или свыше 1 т и 4-тактный кей-кар с NOx до 0,84 г/км':
@@ -61,37 +61,37 @@ export const EN_EXTRA: Dict = {
   'мотоцикл свыше 250 см³ или мопед 51–125 см³': 'motorcycle over 250 cc or moped 51–125 cc', 'мотоцикл до 250 см³ или мопед до 50 см³': 'motorcycle up to 250 cc or moped up to 50 cc',
   'мотоцикл 126–250 см³': 'motorcycle 126–250 cc', 'мотоцикл свыше 250 см³': 'motorcycle over 250 cc', 'мопед до 50 см³': 'moped up to 50 cc', 'мопед 51–125 см³': 'moped 51–125 cc',
   'не легковой': 'non-passenger', 'легковой': 'passenger car', 'грузовой': 'truck', 'автобус': 'bus', 'мопед': 'moped', 'мотоцикл': 'motorcycle', 'все типы': 'all types',
-  // мотоциклы Bajaj и Dafra
+  // Bajaj and Dafra motorcycles
   'Модель (4–6-й символы)': 'Model (characters 4–6)', 'Модель (4–5-й символы)': 'Model (characters 4–5)', 'по таблицам vininfo': 'per the vininfo tables',
   'vininfo считает мотоциклом любой номер этих марок': 'vininfo treats every number of these makes as a motorcycle',
   'Dafra Motos (Манаус) собирает и собственные модели, и Bajaj': 'Dafra Motos (Manaus) assembles both its own models and Bajaj',
   'Чакан, Индия': 'Chakan, India', 'Валудж, Индия (предположительно)': 'Waluj, India (presumably)', 'Пантнагар, Индия (предположительно)': 'Pantnagar, India (presumably)',
   'Манаус, Бразилия': 'Manaus, Brazil', 'vininfo (мотоциклы)': 'vininfo (motorcycles)', 'Тип': 'Type',
-  // подписи сегментов старых номеров, которых не было в основном словаре
+  // labels of old-format segments missing from the main dictionary
   'масса': 'weight', 'Масса': 'Weight', 'рынок, руль': 'market, steering side', 'Рынок, руль': 'Market, steering side',
   // Peugeot
   'Модельная линия (4-й символ)': 'Model line (4th character)', 'Модельная линия': 'Model line', 'по таблице Wikibooks; один код бывает у нескольких поколений': 'per the Wikibooks table; one code may cover several generations',
   'Формат номера': 'Number format', 'европейский формат PSA': 'European PSA format', '306 или Partner': '306 or Partner', '406 или 508': '406 or 508',
   'до 2009 года 10-й символ у PSA мог означать завод, а не модельный год: год по VIN тогда не определяется': 'before 2009 the 10th character at PSA could mean the plant, not the model year: the year then cannot be read from the VIN',
-  // проверка префикса
+  // prefix check
   'Проверка префикса': 'Prefix check', 'не сходится с кодом модели': 'does not match the model code',
   'префикс говорит «не гибрид», а структура кода Toyota — «гибрид»: номер набран с ошибкой или префикс от другой машины': 'the prefix says «not a hybrid», but the Toyota code structure says «hybrid»: the number is mistyped or the prefix belongs to another car',
   'префикс говорит «гибрид», а структура кода Toyota — «без гибрида»: номер набран с ошибкой или префикс от другой машины': 'the prefix says «hybrid», but the Toyota code structure says «no hybrid»: the number is mistyped or the prefix belongs to another car',
-  // дополнительные элементы NHTSA (Vehicle Specs, формульные шаблоны)
+  // extra NHTSA elements (Vehicle Specs, formula patterns)
   'Не по символам VIN, а по данным Vehicle Specs для модели и года: ': 'Not from the VIN characters but from Vehicle Specs for the model and year: ',
   'Значение по умолчанию для этого типа ТС: ': 'Default value for this vehicle type: ',
   'Vehicle Specs: по модели и году, не по символам VIN': 'Vehicle Specs: by model and year, not by VIN characters',
   'число записано прямо в VIN, позиции ': 'the number is written in the VIN itself, positions ',
   'по модели двигателя': 'by engine model', 'значение по умолчанию для этого типа ТС': 'default value for this vehicle type',
   'позиции VIN: ': 'VIN positions: ', 'Оснащение и характеристики': 'Equipment and specifications', 'Прочее': 'Other', 'Элемент ': 'Element ',
-  // расхождения словарей WMI
+  // WMI dictionary disagreements
   '. Словари расходятся: ': '. Dictionaries disagree: ', 'Иначе в словаре ': 'Otherwise in the dictionary ', 'Википедия': 'Wikipedia',
   'словарь WMI из Википедии (мелкосерийный производитель, символы 1–3 и 12–14)': 'WMI dictionary from Wikipedia (small-volume maker, characters 1–3 and 12–14)',
   'словарь WMI из Википедии': 'WMI dictionary from Wikipedia',
   'словарь WMI из Википедии (общий код мелкосерийных производителей)': 'WMI dictionary from Wikipedia (shared code of small-volume makers)',
   'по правилу NHTSA: цифра на 7-й позиции означает год до 2010. Это правило для номеров Северной Америки; у этого номера вернее локальный расчёт — ': 'by the NHTSA rule: a digit in the 7th position means a year before 2010. This rule is for North American numbers; for this number the local calculation is more reliable — ',
   ', и шаблоны NHTSA могли подобраться не к тому году': ', and the NHTSA patterns may have been matched for the wrong year',
-  // заводы старых американских номеров
+  // plants of old US numbers
   'под этой буквой тот же завод и в таблице Wikibooks': 'the Wikibooks table has the same plant under this letter',
   'по справочнику без первоисточника, возможны неточности': 'from a reference without a primary source, may be inaccurate',
   '; в Wikibooks под этой буквой более поздние заводы: ': '; in Wikibooks this letter is used by later plants: ',
@@ -101,11 +101,11 @@ export const EN_EXTRA: Dict = {
   ' и ещё ': ' plus ',
   'St. Louis #2 (North), Фентон, Миссури (с 1973)': 'St. Louis #2 (North), Fenton, Missouri (since 1973)',
   'по справочнику Mitchell 1: у всех шести типов W123 американского рынка 4-я цифра 1 — дизель, 0 — бензин': 'per the Mitchell 1 reference: for all six US-market W123 types the 4th digit 1 means diesel, 0 means petrol',
-  // JDM: модели по японской Википедии
+  // JDM: models from the Japanese Wikipedia
   'Модель по коду кузова: японская Википедия (карточки моделей), иначе таблица по памяти': 'Model by body code: Japanese Wikipedia (model infoboxes), otherwise the table compiled from memory',
   'годы продаж: ': 'years on sale: ', '; по японской Википедии, статья «': '; per Japanese Wikipedia, article «', 'по японской Википедии, статья «': 'per Japanese Wikipedia, article «',
   'по японской Википедии: ': 'per Japanese Wikipedia: ', ', поколение ': ', generation ',
-  // Caterham и Мьянма (Wikibooks)
+  // Caterham and Myanmar (Wikibooks)
   '10-й и 11-й символы вместе: так Caterham пишет год с 2010': 'characters 10 and 11 together: this is how Caterham writes the year since 2010',
   'год изготовления по таблице Caterham, не модельный год ISO': 'year of manufacture per the Caterham table, not the ISO model year',
   'до 2010 года 10-й символ — год, 11-й обычно 0; с 2010 года 10-й и 11-й вместе дают год': 'before 2010 the 10th character is the year and the 11th is usually 0; since 2010 characters 10 and 11 together give the year',
@@ -140,7 +140,7 @@ export const EN_EXTRA: Dict = {
   '5 дверей (хэтчбек/универсал)': '5 doors (hatchback/wagon)', 'седан, 5 дверей, 4×2': 'sedan, 5 doors, 4×2',
   'электромотор мощнее 60 кВт': 'electric motor over 60 kW', 'электромотор 30–60 кВт': 'electric motor 30–60 kW', 'бензин до 1.5 л': 'petrol under 1.5 l',
   'бензин 1.5–2.0 л (без 2.0)': 'petrol 1.5–2.0 l (excl. 2.0)', 'бензин 2.0–2.5 л (без 2.5)': 'petrol 2.0–2.5 l (excl. 2.5)', 'лимузин': 'limousine',
-  // заводы бывшего СССР (русская Википедия)
+  // former USSR plants (Russian Wikipedia)
   'русская Википедия: мелкие заводы бывшего СССР (символы 1–3 и 12–14)': 'Russian Wikipedia: small plants of the former USSR (characters 1–3 and 12–14)',
   'русская Википедия: заводы бывшего СССР': 'Russian Wikipedia: plants of the former USSR', 'русская Википедия': 'Russian Wikipedia',
   'Модель по индексу (4–9-й символы)': 'Model by index (characters 4–9)', 'Индекс модели (4–9-й символы)': 'Model index (characters 4–9)',
@@ -154,7 +154,7 @@ export const EN_EXTRA: Dict = {
   'Тип по индексу (2-я цифра)': 'Type by index (2nd digit)', 'по отраслевой нормали ОН 025270-66; не все заводы её соблюдают': 'per the Soviet industry standard ON 025270-66; not all plants follow it',
   'легковой автомобиль': 'passenger car', 'грузовой автомобиль': 'truck', 'тягач': 'tractor unit', 'самосвал': 'dump truck', 'автоцистерна': 'tanker truck', 'фургон': 'van', 'специальный автомобиль': 'special vehicle',
   '11–17-й символы': 'Characters 11–17', 'у ВАЗ это номер кузова; на новых номерах 11-й символ — завод (0 — Тольятти, Y — Ижевск)': 'for VAZ this is the body number; on newer numbers the 11th character is the plant (0 — Tolyatti, Y — Izhevsk)',
-  // Mitchell 1: номера двигателей и Mazda 1979–1980
+  // Mitchell 1: engine numbers and Mazda 1979–1980
   'по справочнику Mitchell 1 (американский рынок); это номер двигателя, а не VIN': 'per the Mitchell 1 reference (US market); this is an engine number, not a VIN',
   'по справочнику Mitchell 1 (американский рынок)': 'per the Mitchell 1 reference (US market)', 'до введения 17-значного VIN; ': 'before the 17-character VIN; ',
   'Porsche, номер двигателя (1973–1999)': 'Porsche, engine number (1973–1999)', 'Volkswagen Beetle, номер двигателя 1973–1980': 'Volkswagen Beetle, engine number 1973–1980',
@@ -170,7 +170,7 @@ export const EN_EXTRA: Dict = {
   'Если это номер двигателя': 'If this is an engine number', 'первые 6 цифр — тип двигателя ': 'the first 6 digits are the engine type ',
   '; справочник Mitchell 1, американский рынок 2004–2009': '; Mitchell 1 reference, US market 2004–2009',
   'Тип двигателя и год': 'Engine type and year',
-  // Ford 1965–1975 по таблицам tpocr.com
+  // Ford 1965–1975 from the tpocr.com tables
   'у Ford и у Mercury/Lincoln свои таблицы кодов: выбирайте по марке машины': 'Ford and Mercury/Lincoln have separate code tables: pick by the car’s make',
   'по таблицам tpocr.com и Mitchell 1': 'per the tpocr.com and Mitchell 1 tables', 'по таблицам Mitchell 1 и tpocr.com': 'per the Mitchell 1 and tpocr.com tables',
   'по таблицам tpocr.com': 'per the tpocr.com tables', 'по таблицам Mitchell 1': 'per the Mitchell 1 tables',
@@ -182,28 +182,61 @@ export const EN_EXTRA: Dict = {
   'обычный бензин': 'regular fuel', 'форсированный': 'high performance', 'верхний распредвал': 'overhead cam', ' карб. по ': '×', ' камеры': '-bbl carbs',
   'Правила и таблицы: справочники Mitchell 1, MoTales, MB Spares, 911UK, Wikibooks, tpocr.com и собственные таблицы (см. NOTICE.txt)': 'Rules and tables: Mitchell 1, MoTales, MB Spares, 911UK, Wikibooks, tpocr.com references and own tables (see NOTICE.txt)',
   'Правила и таблицы: справочники MoTales, MB Spares, 911UK, Wikibooks, tpocr.com и собственные таблицы (см. NOTICE.txt)': 'Rules and tables: MoTales, MB Spares, 911UK, Wikibooks, tpocr.com references and own tables (see NOTICE.txt)',
-  // GM 1965–1975 по таблицам tpocr.com
+  // GM 1965–1975 from the tpocr.com tables
   ' ряда сидений': '-seat', 'двойной выпуск': 'dual exhaust', 'одинарный выпуск': 'single exhaust', 'только для Канады': 'Canada only',
   'серия и кузов одним кодом (2–5-й символы), ': 'series and body in one code (characters 2–5), ', ': см. серию': ': see series',
   'по 2-му символу таблица даёт только модельный ряд, ': 'by the 2nd character the table gives only the model line, ',
   'Cadillac, 1965–1970 (8 символов)': 'Cadillac, 1965–1970 (8 characters)', 'Модель и кузов': 'Model and body',
   'таблицы двигателей есть только для 1972–1980 годов': 'engine tables exist only for 1972–1980', 'серия и кузов': 'series and body',
-  // AMC 1966–1975 по таблицам tpocr.com
+  // AMC 1966–1975 from the tpocr.com tables
   'Кеноша, Висконсин': 'Kenosha, Wisconsin', 'Брамптон, Онтарио, Канада': 'Brampton, Ontario, Canada', 'рычаг на рулевой колонке': 'column shift',
   'рычаг на полу': 'floor shift', 'рычаг на консоли': 'console shift', 'с консолью': 'with console', 'без консоли': 'without console',
   'синхронизаторы на 2-й и 3-й передачах': 'synchromesh on 2nd and 3rd', 'механика': 'manual', 'автомат': 'automatic', 'с овердрайвом': 'with overdrive',
   'cid — объём в кубических дюймах; hp — по старой методике (SAE gross)': 'cid = displacement in cubic inches; hp by the old method (SAE gross)',
   ' (серия ': ' (series ',
-  // BMW 02, номера шасси 1967–1976
+  // BMW 02, chassis numbers 1967–1976
   'BMW 02, номер шасси (7 цифр)': 'BMW 02, chassis number (7 digits)', 'номер шасси': 'chassis number',
   'у BMW до 1981 года номер шасси — просто порядковый номер, блоки номеров выделялись под модели и рынки': 'before 1981 a BMW chassis number is just a sequence number; blocks of numbers were allocated to models and markets',
   ' с автоматом': ' automatic', 'по диапазону номеров': 'by number range', 'Рынок': 'Market', 'кроме США': 'outside the USA', 'Выпуск': 'Built',
   'Серия выпуска': 'Production series', 'Диапазон': 'Range', 'таблица Dean Cain (2005); на отдельных машинах встречаются отклонения': 'Dean Cain table (2005); individual cars may deviate',
   'выпуск 2002 не для США начался с номера 1650001 в январе 1968 года (Википедия)': 'non-US 2002 production began with number 1650001 in January 1968 (Wikipedia)',
-  // Porsche 356, номера шасси 1950–1965
+  // Porsche 356, chassis numbers 1950–1965
   'Porsche 356, номер шасси (1950–1965)': 'Porsche 356, chassis number (1950–1965)', 'номер шасси — порядковый, блоки номеров выделялись под кузова и годы': 'the chassis number is sequential; blocks of numbers were allocated to bodies and years',
   'номер попадает в несколько диапазонов каталога': 'the number falls into several catalogue ranges', 'сводки номеров в каталоге Porsche расходятся в годах': 'the number summaries in the Porsche catalogue disagree on the year',
   'каталог запчастей Porsche Classic ': 'Porsche Classic parts catalogue ', ', страницы V-Pages': ', V-Pages', 'Другой вариант': 'Alternative',
   'номер шасси Porsche 356 по каталогу Porsche Classic': 'Porsche 356 chassis number per the Porsche Classic catalogue',
   'Открыть в боковой панели': 'Open in sidebar',
+  // accessibility, welcome and tour
+  'Как в браузере': 'Same as browser',
+  'Доступность': 'Accessibility',
+  'Тур по окну': 'Window tour',
+  'Добро пожаловать! Настройте, как выглядит расширение: это можно поменять в любой момент кнопкой Aa вверху окна.': 'Welcome! Choose how the extension looks; you can change this any time with the Aa button at the top of the window.',
+  'Добро пожаловать в VIN-декодер': 'Welcome to VIN Decoder',
+  'Размер текста': 'Text size',
+  'Высокий контраст': 'High contrast',
+  'Без анимации': 'Reduce motion',
+  'Удобочитаемый шрифт': 'Readable font',
+  'Увеличенные интервалы между строками и буквами': 'Wider line and letter spacing',
+  'Заметная рамка фокуса': 'Strong focus ring',
+  'Подчёркивать ссылки': 'Underline links',
+  'Клавиатура: Tab переходит между элементами, стрелки ← → переключают вкладки, Esc закрывает окно настроек и тур.': 'Keyboard: Tab moves between controls, ← → switch tabs, Esc closes the settings window and the tour.',
+  'Сбросить': 'Reset',
+  'Начать тур': 'Start the tour',
+  'Готово': 'Done',
+  'Пропустить тур': 'Skip the tour',
+  'Назад': 'Back',
+  'Далее': 'Next',
+  'Настройки доступности сброшены': 'Accessibility settings reset',
+  'Тур завершён': 'Tour finished',
+  'Тур закрыт': 'Tour closed',
+  'Вставьте VIN, номер кузова японской машины или часть VIN со звёздочками вместо неизвестных символов. Полный номер расшифровывается сам.': 'Paste a VIN, a Japanese chassis number or part of a VIN with asterisks for unknown characters. A complete number is decoded automatically.',
+  'Кнопка запускает расшифровку вручную, например для неполного номера.': 'The button starts decoding by hand, for example for an incomplete number.',
+  'Символы номера раскрашены по частям: производитель, модель, контрольная цифра, год, завод. Наведите курсор на символ, чтобы увидеть правило. Ниже — таблица значений и данные базы NHTSA.': 'The characters are coloured by part: manufacturer, model, check digit, year, plant. Hover over a character to see its rule. Below are the decoded values and the NHTSA data.',
+  'Отзывы — отзывные кампании NHTSA, Правила — что значит каждая позиция и откуда данные, Генератор — правдоподобные номера, Игра — угадайте спрятанные символы. Стрелки ← → переключают вкладки.': 'Recalls lists NHTSA recall campaigns, Rules explains every position and where the data comes from, Generator makes plausible numbers, Game asks you to guess hidden characters. ← → switch tabs.',
+  'Язык, тема и фото модели из Wikipedia.': 'Language, theme and the model photo from Wikipedia.',
+  'Размер текста, контраст, шрифт, интервалы, рамка фокуса и анимация.': 'Text size, contrast, font, spacing, focus ring and motion.',
+  'Боковая панель': 'Sidebar',
+  'Открывает то же окно в боковой панели браузера: оно не закрывается, пока вы работаете на странице.': 'Opens the same window in the browser sidebar, where it stays open while you work on the page.',
+  'Тур': 'Tour',
+  'Этот тур можно пройти снова в любой момент.': 'You can take this tour again at any time.',
 };

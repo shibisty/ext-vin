@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "מפענח VIN"
+  },
+  "appShortName": {
+    "message": "מפענח VIN"
+  },
+  "appDesc": {
+    "message": "פענוח VIN ללא חיבור: טבלאות מקומיות, עותק לא מקוון של מסד הנתונים NHTSA vPIC, קריאות לתיקון, מחולל VIN ומשחק."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "VIN 디코더"
+  },
+  "appShortName": {
+    "message": "VIN 디코더"
+  },
+  "appDesc": {
+    "message": "오프라인 VIN 해독: 로컬 표, NHTSA vPIC 데이터베이스 오프라인 사본, 리콜, VIN 생성기, 게임."
+  }
+}

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Сборка src/data/legacy-tp.ts из выгрузки таблиц tpocr.com (tools/sources/tpocr-vin-*.json).
+"""Builds src/data/legacy-tp.ts from the export of the tpocr.com tables (tools/sources/tpocr-vin-*.json).
 
-Берутся только значения кодов (код → модель / кузов / двигатель), текст страниц не переносится.
-Страницы устроены как таблицы в две колонки: заголовок «Fifth Digit: Engine», строка «Code | …»,
-затем пары «код | значение»; одиночная ячейка — подзаголовок группы (модель), одиночный год — смена года.
+Only code values are taken (code → model / body / engine), the page text is not copied.
+The pages are two-column tables: a "Fifth Digit: Engine" heading, a "Code | …" row,
+then "code | value" pairs; a single cell is a group subheading (model), a single year switches the year.
 
-Сейчас собирается:
-  * TP_FORD — Ford и Mercury/Lincoln, 1965–1975, 11 символов: 3–4-й символы (кузов), 5-й (двигатель);
-  * TP_MOPAR — Plymouth, Dodge, Chrysler/Imperial 1966–1975: модельный ряд, серия, кузов, двигатель;
-  * TP_AMC — American Motors 1966–1975 (13 символов, раскладка 1966–1967 и с 1968 разная);
-  * TP_GM — Chevrolet, Pontiac, Oldsmobile, Buick, Cadillac 1965–1975: серия, кузов, двигатель (с 1972), Cadillac 1965–1970.
+Built now:
+  * TP_FORD — Ford and Mercury/Lincoln, 1965–1975, 11 characters: characters 3–4 (body), 5 (engine);
+  * TP_MOPAR — Plymouth, Dodge, Chrysler/Imperial 1966–1975: car line, series, body, engine;
+  * TP_AMC — American Motors 1966–1975 (13 characters, the 1966–1967 and 1968+ layouts differ);
+  * TP_GM — Chevrolet, Pontiac, Oldsmobile, Buick, Cadillac 1965–1975: series, body, engine (since 1972), Cadillac 1965–1970.
 
-Запуск: python3 tools/build_tpocr.py tools/sources/tpocr-vin-2026-11-12.json > src/data/legacy-tp.ts
-Выход детерминирован (ключи отсортированы).
+Run: python3 tools/build_tpocr.py tools/sources/tpocr-vin-2026-11-12.json > src/data/legacy-tp.ts
+The output is deterministic (keys are sorted).
 """
 import json
 import re
@@ -33,7 +33,7 @@ def pos_of(h):
 
 
 def parse(page):
-    """Таблицы страницы → записи {year, pos, field, group, code, val}. Ячейка таблицы: [x, colspan, text]."""
+    """Page tables → records {year, pos, field, group, code, val}. A table cell: [x, colspan, text]."""
     title = page['title']
     recs = []
     year = int(title[:4])
@@ -75,8 +75,8 @@ def by_make(pages):
     return out
 
 
-# ---------- нормализация значений к сокращениям справочника Mitchell (их переводит ruBody) ----------
-FOOT = re.compile(r'(?:,\s*|\s+)\d(?:,\s*\d)*(?=$|,)')  # сноски «…, 2, 3» / «… 1»
+# ---------- normalising values to the Mitchell reference abbreviations (ruBody translates them) ----------
+FOOT = re.compile(r'(?:,\s*|\s+)\d(?:,\s*\d)*(?=$|,)')  # footnotes "…, 2, 3" / "… 1"
 
 
 def clean(s):
@@ -105,7 +105,7 @@ def body(group, val):
     v = re.sub(r'\b(\d)[ -][Ss]eat\b', r'\1-Seat', v)
     v = re.sub(r'\s+', ' ', v).strip(' ,')
     g = clean(group or '').replace('Falon', 'Falcon').replace('CougarXR-7', 'Cougar XR-7')
-    if g in ('Ford', 'Mercury'): g = ''  # общий подзаголовок таблиц 1970-х, марку decode.ts пишет сам
+    if g in ('Ford', 'Mercury'): g = ''  # the shared 1970s table subheading; decode.ts adds the make itself
     return f'{g}: {v}' if g else v
 
 
@@ -134,7 +134,7 @@ def split_engine(e):
 
 
 def merge_engines(vals):
-    """Одинаковые коды двигателя Ford и Mercury: если объём совпадает и карбюраторы не спорят, записи объединяются."""
+    """Same Ford and Mercury engine codes: when the displacement matches and the carburettors agree, the entries are merged."""
     out = []
     for v in vals:
         h, c, x = split_engine(v)
@@ -163,7 +163,7 @@ def ford(recs):
             elif p == (5, 5) and re.fullmatch(r'[A-Z0-9]', r['code']):
                 out.setdefault(str(y), {}).setdefault('e', {}).setdefault(r['code'], []).append(engine(r['val']))
     for y in out:
-        # опечатки источника: у Ford не было V8 240 и V8 350, это 6-240 и 8-351 (такие же коды на соседней странице)
+        # source typos: Ford had no V8 240 or V8 350; these are 6-240 and 8-351 (the same codes on the neighbouring page)
         out[y]['e'] = {k: merge_engines([e for e in v if not re.match(r'8-240|8-350\b', e)] or v) for k, v in out[y].get('e', {}).items()}
     return out
 
@@ -172,10 +172,10 @@ GM_MAKES = (('chevr', 'Chevrolet'), ('pontiac', 'Pontiac'), ('olds', 'Oldsmobile
 
 
 def gm(recs):
-    """GM 1965–1975 по маркам и годам. s — серия: ключ длиной 1 (Chevrolet: модель по 2-му символу), 2 (2–3-й символы
-    до 1971 года; 2-й символ с 1972 — тоже длиной 1) или 4 (2–5-й символы: серия и кузов вместе, Oldsmobile до 1969 и Cadillac 1971);
-    b — кузов (4–5-й символы до 1971, 3–4-й с 1972); e — двигатель (5-й символ, с 1972).
-    c — Cadillac 1965–1970 (8 символов: буква кузова, цифра года, серийный номер)."""
+    """GM 1965–1975 by make and year. s — series: key of length 1 (Chevrolet: model by the 2nd character), 2 (characters 2–3
+    before 1971; the 2nd character since 1972 is length 1 too) or 4 (characters 2–5: series and body together, Oldsmobile before 1969 and Cadillac 1971);
+    b — body (characters 4–5 before 1971, 3–4 since 1972); e — engine (character 5, since 1972).
+    c — Cadillac 1965–1970 (8 characters: body letter, year digit, serial number)."""
     out = {}
     for mk, name in GM_MAKES:
         for r in recs[mk]:
@@ -202,7 +202,7 @@ def gm(recs):
     return out
 
 
-AMC_TRANS = {  # коробки AMC: строк мало, переводятся здесь целиком
+AMC_TRANS = {  # AMC transmissions: few lines, translated whole here
     'Auto column shift 3 Spd.': 'автомат, 3-ст., рычаг на рулевой колонке', 'Auto floor shift 3 Spd.': 'автомат, 3-ст., рычаг на полу',
     'Auto column shift': 'автомат, рычаг на рулевой колонке', 'Auto floor shift': 'автомат, рычаг на полу',
     'Auto console shift': 'автомат, рычаг на консоли', 'Auto floor shift console': 'автомат, рычаг на полу, с консолью',
@@ -216,8 +216,8 @@ AMC_TRANS = {  # коробки AMC: строк мало, переводятся
 
 
 def amc(recs):
-    """AMC 1966–1975. 1966–1967: 3-й символ — завод (p), 4-й — коробка (t), 5-й — кузов (b), 6-й — модель (m), 7-й — двигатель (e).
-    С 1968: 3-й — коробка (t), 4-й — серия (s), 5-й — кузов (b), 6-й — модель/класс (m), 7-й — двигатель (e)."""
+    """AMC 1966–1975. 1966–1967: character 3 — plant (p), 4 — transmission (t), 5 — body (b), 6 — model (m), 7 — engine (e).
+    Since 1968: 3 — transmission (t), 4 — series (s), 5 — body (b), 6 — model/class (m), 7 — engine (e)."""
     out = {}
     for r in recs['amc']:
         y = r['year']
@@ -227,7 +227,7 @@ def amc(recs):
         kind = {'assembly plant': 'p', 'transmission': 't', 'series': 's', 'body type': 'b', 'model': 'm', 'body class': 'm', 'engine': 'e'}.get(f)
         if not kind or not re.fullmatch(r'[A-Z0-9]', r['code']): continue
         if kind == 'e':
-            v = engine(re.sub(r'\bOHV\b', '', r['val']))  # у AMC все моторы OHV
+            v = engine(re.sub(r'\bOHV\b', '', r['val']))  # every AMC engine is OHV
             if r['group']: v += ' (' + r['group'].replace(' Series', '').title() + ')'
         elif kind in ('b', 's', 'm'): v = body(None, r['val']).replace('Javlin', 'Javelin')
         elif kind == 't': v = AMC_TRANS[clean(r['val'])]
@@ -243,7 +243,7 @@ MOPAR_MAKES = (('plymouth', 'Plymouth'), ('dodge', 'Dodge'), ('chry', 'Chrysler'
 def mopar_engine(val):
     v = clean(val).replace('Carbs', 'Carb').replace('carbs', 'carb')
     v = re.sub(r'^440 ?[+-] ?6 cu\.,? in\.?$', '440 3-2 Bar. Carb.', v)        # 1969: «440 + 6» — Six Pack
-    v = re.sub(r'^237\b', '273', v)                                             # опечатка источника (Plymouth 1969, D)
+    v = re.sub(r'^237\b', '273', v)                                             # source typo (Plymouth 1969, D)
     v = re.sub(r'(\d{3}) cu\.,? in\.?,?', r'\1', v)                            # «383 cu. in., Hi perf» → «383 Hi perf»
     v = re.sub(r'^(\d{3})\b', lambda m: ('6-' if m.group(1) in ('170', '198', '225') else '8-') + m.group(1), v)
     v = re.sub(r'\bH(?:i|igh)\.? ?[Pp]erf\.?', 'Hi-Perf', v)
@@ -253,7 +253,7 @@ def mopar_engine(val):
 
 
 def mopar(recs):
-    """Chrysler Corporation 1966–1975 по маркам: l — модельный ряд (1-й символ), s — серия/класс (2-й), b — кузов (3–4-й), e — двигатель (5-й)."""
+    """Chrysler Corporation 1966–1975 by make: l — car line (1st character), s — series/class (2nd), b — body (3rd–4th), e — engine (5th)."""
     out = {}
     for mk, name in MOPAR_MAKES:
         for r in recs[mk]:
@@ -262,7 +262,7 @@ def mopar(recs):
             p = tuple(r['pos']) if isinstance(r['pos'], list) else r['pos']
             kind = {(1, 1): 'l', (2, 2): 's', (3, 4): 'b', (5, 5): 'e'}.get(p)
             if not kind or not re.fullmatch(r'[A-Z0-9]{1,2}', r['code']): continue
-            if kind == 's' and r['code'] == '0': r = dict(r, code='O')  # Super Stock: буква O набрана нулём
+            if kind == 's' and r['code'] == '0': r = dict(r, code='O')  # Super Stock: the letter O typed as zero
             v = mopar_engine(r['val']) if kind == 'e' else body(None, r['val']) if kind == 'b' else clean(r['val']).replace('Charge 500', 'Charger 500')
             t = out.setdefault(name, {}).setdefault(str(y), {}).setdefault(kind, {})
             t[r['code']] = t[r['code']] + ' | ' + v if r['code'] in t and v not in t[r['code']].split(' | ') else t.get(r['code'], v)
@@ -273,18 +273,18 @@ def main():
     d = json.load(open(sys.argv[1], encoding='utf-8'))
     recs = by_make(d['pages'])
     data = {'ford': ford(recs), 'gm': gm(recs), 'amc': amc(recs), 'mopar': mopar(recs)}
-    print('// Таблицы VIN 1965–1975 по сайту tpocr.com (выгрузка ' + d['fetched'][:10] + '), только значения кодов.')
-    print('// Собрано tools/build_tpocr.py, не править вручную. См. NOTICE.txt')
-    print('// TP_FORD[год]: f — кузов Ford (3–4-й символы), m — кузов Mercury/Lincoln, e — двигатель (5-й символ).')
+    print('// VIN tables 1965–1975 from tpocr.com (export of ' + d['fetched'][:10] + '), code values only.')
+    print('// Built by tools/build_tpocr.py, do not edit by hand. See NOTICE.txt')
+    print('// TP_FORD[year]: f — Ford body (characters 3–4), m — Mercury/Lincoln body, e — engine (character 5).')
     print('export const TP_FORD: Record<string, { f: Record<string, string>; m: Record<string, string>; e: Record<string, string> }> = '
           + json.dumps(data['ford'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) + ';')
-    print('// TP_GM[марка][год]: s — серия (ключ 1, 2 или 4 символа), b — кузов, e — двигатель (с 1972), c — Cadillac 1965–1970 по 1-му символу.')
+    print('// TP_GM[make][year]: s — series (key of 1, 2 or 4 characters), b — body, e — engine (since 1972), c — Cadillac 1965–1970 by the 1st character.')
     print('export const TP_GM: Record<string, Record<string, { s?: Record<string, string>; b?: Record<string, string>; e?: Record<string, string>; c?: Record<string, string> }>> = '
           + json.dumps(data['gm'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) + ';')
-    print('// TP_MOPAR[марка][год]: l — модельный ряд (1-й символ), s — серия/класс (2-й), b — кузов (3–4-й), e — двигатель (5-й).')
+    print('// TP_MOPAR[make][year]: l — car line (1st character), s — series/class (2nd), b — body (3rd–4th), e — engine (5th).')
     print('export const TP_MOPAR: Record<string, Record<string, Partial<Record<"l" | "s" | "b" | "e", Record<string, string>>>>> = '
           + json.dumps(data['mopar'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) + ';')
-    print('// TP_AMC[год]: p — завод, t — коробка, s — серия, b — кузов, m — модель/класс, e — двигатель (позиции см. build_tpocr.py).')
+    print('// TP_AMC[year]: p — plant, t — transmission, s — series, b — body, m — model/class, e — engine (positions in build_tpocr.py).')
     print('export const TP_AMC: Record<string, Partial<Record<"p" | "t" | "s" | "b" | "m" | "e", Record<string, string>>>> = '
           + json.dumps(data['amc'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) + ';')
 
